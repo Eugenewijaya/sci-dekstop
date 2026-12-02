@@ -1,0 +1,480 @@
+import { Theme, TactileButton, MiniCalCell } from "../theme.slint";
+
+// Modal 3: Jurnal Observasi (1120x720 open leather book)
+export component JournalModal inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <bool> open: false;
+    in property <string> active-date-label: "Selasa, 1 Desember 2026";
+    in property <bool> can-go-next: false; // Blocked to future!
+    in property <int> mood-index: 0; // 0..4
+    in property <[MiniCalCell]> mini-cells: [];
+    in property <string> mini-month-label: "Desember 2026";
+
+    in-out property <string> grat-1: "";
+    in-out property <string> grat-2: "";
+    in-out property <string> grat-3: "";
+    in-out property <string> reflection: "";
+
+    callback close();
+    callback prev-day();
+    callback next-day();
+    callback select-date(string);
+    callback set-mood(int);
+    callback update-gratitude(int, string);
+    callback update-reflection(string);
+
+    visible: root.open;
+    width: 100%;
+    height: 100%;
+    background: #3A241488;
+
+    TouchArea {
+        clicked => { root.close(); }
+    }
+
+    // Outer Leather Book Binding (1120x720 * s)
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 1120px * s;
+        height: 720px * s;
+        background: transparent;
+
+        // Solid shadow
+        Rectangle {
+            x: 0px;
+            y: 6px * s;
+            width: parent.width;
+            height: parent.height;
+            border-radius: 22px * s;
+            background: #24150B;
+        }
+
+        // Leather cover
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            border-radius: 22px * s;
+            background: Theme.brown;
+            border-width: max(2px, 3.5px * s);
+            border-color: Theme.border;
+
+            TouchArea {}
+
+            // Left Cream Page
+            Rectangle {
+                x: 18px * s;
+                y: 16px * s;
+                width: 534px * s;
+                height: parent.height - 32px * s;
+                border-top-left-radius: 14px * s;
+                border-bottom-left-radius: 14px * s;
+                border-top-right-radius: 4px * s;
+                border-bottom-right-radius: 4px * s;
+                background: Theme.cream-paper;
+                border-width: max(2px, 2.5px * s);
+                border-color: Theme.border;
+
+                VerticalLayout {
+                    padding: 20px * s;
+                    spacing: 12px * s;
+
+                    // Date Navigation Header (‹ / › blocked to future)
+                    HorizontalLayout {
+                        height: 36px * s;
+                        alignment: space-between;
+                        spacing: 8px * s;
+
+                        TactileButton {
+                            s: root.s;
+                            width: 36px * s;
+                            height: 34px * s;
+                            label: "‹";
+                            bg: Theme.cream-deep;
+                            fg: Theme.brown-dark;
+                            font-sz: 20px * s;
+                            clicked => { root.prev-day(); }
+                        }
+
+                        Text {
+                            horizontal-stretch: 1;
+                            text: root.active-date-label;
+                            color: Theme.brown-dark;
+                            font-family: Theme.font-display;
+                            font-size: 20px * s;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+
+                        TactileButton {
+                            s: root.s;
+                            width: 36px * s;
+                            height: 34px * s;
+                            label: "›";
+                            enabled: root.can-go-next;
+                            bg: Theme.cream-deep;
+                            fg: Theme.brown-dark;
+                            font-sz: 20px * s;
+                            clicked => { root.next-day(); }
+                        }
+                    }
+
+                    // 5 Mood Selectors (Vector Star Champs Badges - crisp in software renderer)
+                    VerticalLayout {
+                        spacing: 6px * s;
+
+                        Text {
+                            text: "SUASANA HARI INI";
+                            color: Theme.brown-muted;
+                            font-family: Theme.font-display;
+                            font-size: 12px * s;
+                            font-weight: 700;
+                            letter-spacing: 0.7px * s;
+                        }
+
+                        HorizontalLayout {
+                            height: 44px * s;
+                            spacing: 6px * s;
+
+                            for m[idx] in [
+                                { sym: ":)", name: "Tenang" },
+                                { sym: ":D", name: "Semangat" },
+                                { sym: "^_^", name: "Bahagia" },
+                                { sym: "•_•", name: "Fokus" },
+                                { sym: "-_-", name: "Lelah" },
+                            ] : Rectangle {
+                                horizontal-stretch: 1;
+                                border-radius: 10px * s;
+                                background: root.mood-index == idx ? Theme.yellow
+                                    : (m-ta.has-hover ? Theme.cream-deep : Theme.cream);
+                                border-width: root.mood-index == idx ? max(2px, 2.5px * s) : max(1.5px, 1.8px * s);
+                                border-color: Theme.border;
+
+                                VerticalLayout {
+                                    alignment: center;
+                                    spacing: 1px * s;
+
+                                    Text {
+                                        text: m.sym;
+                                        color: Theme.brown-dark;
+                                        font-family: Theme.font-body;
+                                        font-size: 13px * s;
+                                        font-weight: 700;
+                                        horizontal-alignment: center;
+                                    }
+
+                                    Text {
+                                        text: m.name;
+                                        color: Theme.brown-dark;
+                                        font-family: Theme.font-body;
+                                        font-size: 10.5px * s;
+                                        font-weight: 700;
+                                        horizontal-alignment: center;
+                                    }
+                                }
+
+                                m-ta := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.set-mood(idx); }
+                                }
+                            }
+                        }
+                    }
+
+                    // Mini Calendar Box
+                    Rectangle {
+                        height: 222px * s;
+                        border-radius: 12px * s;
+                        background: Theme.cream;
+                        border-width: max(1.5px, 2px * s);
+                        border-color: Theme.border;
+
+                        VerticalLayout {
+                            padding: 10px * s;
+                            spacing: 4px * s;
+
+                            Text {
+                                text: "KALENDER MINI • " + root.mini-month-label;
+                                color: Theme.brown-dark;
+                                font-family: Theme.font-display;
+                                font-size: 12.5px * s;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                            }
+
+                            HorizontalLayout {
+                                height: 18px * s;
+                                for wd in ["S", "S", "R", "K", "J", "S", "M"] : Text {
+                                    horizontal-stretch: 1;
+                                    text: wd;
+                                    color: Theme.brown-muted;
+                                    font-family: Theme.font-body;
+                                    font-size: 10.5px * s;
+                                    font-weight: 700;
+                                    horizontal-alignment: center;
+                                }
+                            }
+
+                            Rectangle {
+                                vertical-stretch: 1;
+                                background: transparent;
+
+                                for cell[idx] in root.mini-cells : Rectangle {
+                                    property <int> grid-col: mod(idx, 7);
+                                    property <int> grid-row: floor(idx / 7);
+                                    x: 4px * s + grid-col * 66px * s;
+                                    y: grid-row * 27px * s;
+                                    width: 60px * s;
+                                    height: 24px * s;
+                                    border-radius: 6px * s;
+                                    background: cell.is-selected ? Theme.yellow
+                                        : (mc-ta.has-hover && cell.in-month && !cell.is-future ? Theme.blue-soft : transparent);
+                                    border-width: cell.is-selected ? max(1.5px, 2px * s) : 0px;
+                                    border-color: Theme.border;
+
+                                    Text {
+                                        text: cell.day > 0 ? cell.day : "";
+                                        color: !cell.in-month || cell.is-future ? #C5B8A5 : Theme.brown-dark;
+                                        font-family: Theme.font-body;
+                                        font-size: 11.5px * s;
+                                        font-weight: cell.is-selected ? 700 : 600;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                        width: parent.width;
+                                        height: parent.height;
+                                    }
+
+                                    // Green dot if journal entry exists
+                                    Rectangle {
+                                        visible: cell.has-entry && cell.in-month;
+                                        x: parent.width - 10px * s;
+                                        y: 4px * s;
+                                        width: 5px * s;
+                                        height: 5px * s;
+                                        border-radius: 2.5px * s;
+                                        background: Theme.green;
+                                    }
+
+                                    mc-ta := TouchArea {
+                                        enabled: cell.day > 0 && !cell.is-future;
+                                        mouse-cursor: cell.day > 0 && !cell.is-future ? pointer : default;
+                                        clicked => { root.select-date(cell.date-key); }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 3 Gratitude / Daily Progress Notes
+                    VerticalLayout {
+                        vertical-stretch: 1;
+                        spacing: 7px * s;
+
+                        Text {
+                            text: "3 CATATAN KEMAJUAN & SYUKUR HARI INI";
+                            color: Theme.brown-dark;
+                            font-family: Theme.font-display;
+                            font-size: 13px * s;
+                            font-weight: 700;
+                            letter-spacing: 0.6px * s;
+                        }
+
+                        // Slot 1
+                        Rectangle {
+                            height: 44px * s;
+                            border-radius: 9px * s;
+                            background: Theme.cream;
+                            border-width: max(1.5px, 2px * s);
+                            border-color: Theme.border;
+
+                            HorizontalLayout {
+                                padding-left: 10px * s; padding-right: 10px * s; spacing: 8px * s;
+                                Text { text: "1."; color: Theme.green; font-family: Theme.font-display; font-size: 15px * s; font-weight: 700; vertical-alignment: center; }
+                                TextInput {
+                                    horizontal-stretch: 1;
+                                    text <=> root.grat-1;
+                                    color: Theme.brown-dark;
+                                    font-family: Theme.font-body;
+                                    font-size: 12.5px * s;
+                                    font-weight: 600;
+                                    vertical-alignment: center;
+                                    single-line: true;
+                                    edited => { root.update-gratitude(0, self.text); }
+                                }
+                            }
+                        }
+
+                        // Slot 2
+                        Rectangle {
+                            height: 44px * s;
+                            border-radius: 9px * s;
+                            background: Theme.cream;
+                            border-width: max(1.5px, 2px * s);
+                            border-color: Theme.border;
+
+                            HorizontalLayout {
+                                padding-left: 10px * s; padding-right: 10px * s; spacing: 8px * s;
+                                Text { text: "2."; color: Theme.green; font-family: Theme.font-display; font-size: 15px * s; font-weight: 700; vertical-alignment: center; }
+                                TextInput {
+                                    horizontal-stretch: 1;
+                                    text <=> root.grat-2;
+                                    color: Theme.brown-dark;
+                                    font-family: Theme.font-body;
+                                    font-size: 12.5px * s;
+                                    font-weight: 600;
+                                    vertical-alignment: center;
+                                    single-line: true;
+                                    edited => { root.update-gratitude(1, self.text); }
+                                }
+                            }
+                        }
+
+                        // Slot 3
+                        Rectangle {
+                            height: 44px * s;
+                            border-radius: 9px * s;
+                            background: Theme.cream;
+                            border-width: max(1.5px, 2px * s);
+                            border-color: Theme.border;
+
+                            HorizontalLayout {
+                                padding-left: 10px * s; padding-right: 10px * s; spacing: 8px * s;
+                                Text { text: "3."; color: Theme.green; font-family: Theme.font-display; font-size: 15px * s; font-weight: 700; vertical-alignment: center; }
+                                TextInput {
+                                    horizontal-stretch: 1;
+                                    text <=> root.grat-3;
+                                    color: Theme.brown-dark;
+                                    font-family: Theme.font-body;
+                                    font-size: 12.5px * s;
+                                    font-weight: 600;
+                                    vertical-alignment: center;
+                                    single-line: true;
+                                    edited => { root.update-gratitude(2, self.text); }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Center Book Spine Shadow
+            Rectangle {
+                x: 552px * s;
+                y: 16px * s;
+                width: 16px * s;
+                height: parent.height - 32px * s;
+                background: @linear-gradient(90deg, #3A241488 0%, #3A241422 50%, #3A241488 100%);
+            }
+
+            // Right Lined Paper Page (Permanent Marker Reflection)
+            Rectangle {
+                x: 568px * s;
+                y: 16px * s;
+                width: 534px * s;
+                height: parent.height - 32px * s;
+                border-top-right-radius: 14px * s;
+                border-bottom-right-radius: 14px * s;
+                border-top-left-radius: 4px * s;
+                border-bottom-left-radius: 4px * s;
+                background: Theme.cream-paper;
+                border-width: max(2px, 2.5px * s);
+                border-color: Theme.border;
+
+                VerticalLayout {
+                    padding: 20px * s;
+                    spacing: 12px * s;
+
+                    HorizontalLayout {
+                        height: 36px * s;
+                        alignment: space-between;
+
+                        Text {
+                            text: "REFLEKSI & CATATAN OBSERVASI";
+                            color: Theme.brown-dark;
+                            font-family: Theme.font-display;
+                            font-size: 19px * s;
+                            font-weight: 700;
+                            letter-spacing: 0.7px * s;
+                            vertical-alignment: center;
+                        }
+
+                        TactileButton {
+                            s: root.s;
+                            width: 102px * s;
+                            height: 32px * s;
+                            label: "Tutup (Esc)";
+                            bg: Theme.yellow;
+                            fg: Theme.brown-dark;
+                            font-sz: 12px * s;
+                            clicked => { root.close(); }
+                        }
+                    }
+
+                    // Lined notebook area
+                    Rectangle {
+                        vertical-stretch: 1;
+                        border-radius: 10px * s;
+                        background: Theme.cream;
+                        border-width: max(1.5px, 2px * s);
+                        border-color: Theme.border;
+                        clip: true;
+
+                        // Warm horizontal ruling lines
+                        for line-idx in 15 : Rectangle {
+                            x: 16px * s;
+                            y: (36 + line-idx * 36) * 1px * s;
+                            width: parent.width - 32px * s;
+                            height: 1px;
+                            background: #DFD3BE;
+                        }
+
+                        // Left margin rule line
+                        Rectangle {
+                            x: 40px * s;
+                            y: 0px;
+                            width: 1.5px;
+                            height: parent.height;
+                            background: #E2B4A8;
+                        }
+
+                        Text {
+                            visible: root.reflection == "";
+                            x: 52px * s;
+                            y: 16px * s;
+                            width: parent.width - 68px * s;
+                            text: "Tulis catatan observasi sesi, respons anak, atau refleksi harian di sini... (tersimpan otomatis lokal)";
+                            color: Theme.brown-muted;
+                            font-family: Theme.font-hand;
+                            font-size: 16px * s;
+                            wrap: word-wrap;
+                        }
+
+                        TextInput {
+                            x: 52px * s;
+                            y: 14px * s;
+                            width: parent.width - 68px * s;
+                            height: parent.height - 28px * s;
+                            text <=> root.reflection;
+                            color: Theme.brown-dark;
+                            font-family: Theme.font-hand;
+                            font-size: 16px * s;
+                            single-line: false;
+                            wrap: word-wrap;
+                            edited => { root.update-reflection(self.text); }
+                        }
+                    }
+
+                    Text {
+                        text: "100% tersimpan lokal di perangkat • Tekan Esc untuk menutup buku jurnal";
+                        color: Theme.brown-muted;
+                        font-family: Theme.font-body;
+                        font-size: 11.5px * s;
+                        font-weight: 600;
+                        horizontal-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}

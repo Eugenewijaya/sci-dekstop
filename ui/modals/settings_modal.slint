@@ -1,0 +1,924 @@
+import { Theme, PegCard, TactileButton, CartoonSwitch, GearIcon } from "../theme.slint";
+
+// Modal: Pengaturan Meja Digital & Susunan Jendela (4 Tab Lengkap)
+export component SettingsModal inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <bool> open: false;
+
+    // Tab 0: Tampilan & Wallpaper
+    in-out property <string> center-name: "STAR CHAMPS";
+    in property <bool> show-logo: true;
+    in property <int> wallpaper-preset: 0; // 0=Cream, 1=Mustard, 2=Sky, 3=Mint, 4=Custom
+    in property <bool> has-custom-wallpaper: false;
+    in property <bool> wallpaper-is-gif: false;
+    in property <bool> show-pegboard-dots: true;
+
+    // Tab 1: Susunan Jendela (Widget Visibility)
+    in property <bool> vis-todo: true;
+    in property <bool> vis-media: true;
+    in property <bool> vis-shelf: true;
+    in property <bool> vis-polaroid: true;
+    in property <bool> vis-schedule: true;
+    in property <bool> vis-calendar: true;
+    in property <bool> vis-quote: true;
+    in property <bool> vis-care: true;
+    in property <bool> vis-timer: true;
+    in property <bool> vis-journal: true;
+    in property <bool> vis-sky: true;
+    in property <bool> vis-sticky: true;
+
+    // Tab 2: Dock & Ukuran
+    in property <float> user-ui-scale: 1.0;
+    in property <bool> show-dock: true;
+    in property <int> dock-size: 1; // 0=Kecil, 1=Sedang, 2=Besar
+
+    // Tab 3: Data & Sistem
+    in property <bool> auto-lyrics-online: true;
+    in property <string> data-dir-path: "%LOCALAPPDATA%\\MejaDigital\\data";
+
+    // Local UI state
+    property <int> active-tab: 0;
+    property <bool> confirm-clear: false;
+
+    callback close();
+    callback set-center-name(string);
+    callback toggle-show-logo(bool);
+    callback select-wallpaper-preset(int);
+    callback pick-custom-wallpaper();
+    callback clear-custom-wallpaper();
+    callback toggle-pegboard-dots(bool);
+    callback toggle-widget(string, bool);
+    callback show-all-widgets();
+    callback set-ui-scale(float);
+    callback toggle-show-dock(bool);
+    callback set-dock-size(int);
+    callback open-shortcut-modal();
+    callback toggle-auto-lyrics(bool);
+    callback open-data-folder();
+    callback clear-all-content();
+
+    visible: root.open;
+    width: 100%;
+    height: 100%;
+    background: #3A241488;
+
+    TouchArea {
+        clicked => {
+            root.confirm-clear = false;
+            root.close();
+        }
+    }
+
+    PegCard {
+        s: root.s;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 880px * s;
+        height: 660px * s;
+        fill-color: Theme.cream-paper;
+
+        TouchArea {}
+
+        VerticalLayout {
+            // Header Band
+            Rectangle {
+                height: 54px * s;
+                background: Theme.brown;
+
+                Rectangle {
+                    y: parent.height - max(2px, 3px * s);
+                    width: parent.width;
+                    height: max(2px, 3px * s);
+                    background: Theme.border;
+                }
+
+                HorizontalLayout {
+                    padding-left: 18px * s;
+                    padding-right: 16px * s;
+                    alignment: space-between;
+
+                    HorizontalLayout {
+                        spacing: 10px * s;
+
+                        GearIcon {
+                            s: root.s * 1.25;
+                            fill-color: Theme.yellow;
+                            stroke-color: Theme.border;
+                            y: (parent.height - self.height) / 2;
+                        }
+
+                        Text {
+                            text: "PENGATURAN MEJA DIGITAL & JENDELA";
+                            color: Theme.cream-paper;
+                            font-family: Theme.font-display;
+                            font-size: 21px * s;
+                            font-weight: 700;
+                            letter-spacing: 0.8px * s;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    TactileButton {
+                        s: root.s;
+                        width: 96px * s;
+                        height: 32px * s;
+                        y: (parent.height - self.height) / 2;
+                        label: "Tutup (Esc)";
+                        bg: Theme.yellow;
+                        fg: Theme.brown-dark;
+                        font-sz: 12px * s;
+                        clicked => {
+                            root.confirm-clear = false;
+                            root.close();
+                        }
+                    }
+                }
+            }
+
+            // 4-Tab Navigation Strip
+            Rectangle {
+                height: 54px * s;
+                background: Theme.cream-deep;
+
+                Rectangle {
+                    y: parent.height - max(1.5px, 2px * s);
+                    width: parent.width;
+                    height: max(1.5px, 2px * s);
+                    background: Theme.border;
+                }
+
+                HorizontalLayout {
+                    padding: 8px * s;
+                    padding-left: 16px * s;
+                    padding-right: 16px * s;
+                    spacing: 8px * s;
+
+                    for t[idx] in [
+                        "Tampilan & Wallpaper",
+                        "Susunan Jendela",
+                        "Dock & Ukuran",
+                        "Data & Sistem",
+                    ] : Rectangle {
+                        horizontal-stretch: 1;
+                        border-radius: 10px * s;
+                        background: root.active-tab == idx ? Theme.yellow
+                            : (tab-ta.has-hover ? Theme.cream-paper : Theme.cream);
+                        border-width: root.active-tab == idx ? max(2px, 2.5px * s) : max(1.5px, 2px * s);
+                        border-color: Theme.border;
+
+                        Text {
+                            text: t;
+                            color: Theme.brown-dark;
+                            font-family: Theme.font-display;
+                            font-size: 14px * s;
+                            font-weight: 700;
+                            letter-spacing: 0.4px * s;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            width: parent.width;
+                            height: parent.height;
+                        }
+
+                        tab-ta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.active-tab = idx;
+                                root.confirm-clear = false;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Main Tab Body
+            Flickable {
+                vertical-stretch: 1;
+                content-height: tab-body.preferred-height + 24px * s;
+                interactive: true;
+
+                tab-body := VerticalLayout {
+                    x: 20px * s;
+                    y: 16px * s;
+                    width: parent.width - 40px * s;
+                    spacing: 14px * s;
+                    alignment: start;
+
+                    // ==========================================
+                    // TAB 0: TAMPILAN & WALLPAPER
+                    // ==========================================
+                    if root.active-tab == 0 : VerticalLayout {
+                        spacing: 14px * s;
+
+                        // Brand & Greeting Card
+                        Rectangle {
+                            border-radius: 14px * s;
+                            background: Theme.cream;
+                            border-width: max(1.5px, 2px * s);
+                            border-color: Theme.border;
+
+                            VerticalLayout {
+                                padding: 14px * s;
+                                spacing: 10px * s;
+
+                                HorizontalLayout {
+                                    spacing: 14px * s;
+                                    alignment: space-between;
+
+                                    VerticalLayout {
+                                        horizontal-stretch: 1;
+                                        spacing: 6px * s;
+
+                                        Text {
+                                            text: "NAMA SAPAAN / LEMBAGA DI BILAH ATAS";
+                                            color: Theme.brown-dark;
+                                            font-family: Theme.font-display;
+                                            font-size: 13.5px * s;
+                                            font-weight: 700;
+                                            letter-spacing: 0.6px * s;
+                                        }
+
+                                        Rectangle {
+                                            height: 36px * s;
+                                            border-radius: 9px * s;
+                                            background: Theme.cream-paper;
+                                            border-width: max(1.5px, 2px * s);
+                                            border-color: Theme.border;
+
+                                            TextInput {
+                                                x: 10px * s;
+                                                width: parent.width - 20px * s;
+                                                height: parent.height;
+                                                text <=> root.center-name;
+                                                color: Theme.brown-dark;
+                                                font-family: Theme.font-body;
+                                                font-size: 13.5px * s;
+                                                font-weight: 700;
+                                                vertical-alignment: center;
+                                                single-line: true;
+                                                edited => { root.set-center-name(self.text); }
+                                            }
+                                        }
+                                    }
+
+                                    // Official Star Champs Logo Preview Box
+                                    Rectangle {
+                                        width: 152px * s;
+                                        height: 64px * s;
+                                        border-radius: 12px * s;
+                                        background: Theme.cream-paper;
+                                        border-width: max(1.5px, 2px * s);
+                                        border-color: Theme.border;
+
+                                        Image {
+                                            x: 10px * s;
+                                            y: 6px * s;
+                                            width: parent.width - 20px * s;
+                                            height: parent.height - 12px * s;
+                                            source: @image-url("../../assets/brand/logo_star_champs.png");
+                                            image-fit: contain;
+                                        }
+                                    }
+                                }
+
+                                CartoonSwitch {
+                                    s: root.s;
+                                    checked: root.show-logo;
+                                    label: "Tampilkan Logo Resmi Star Champs Indonesia di Bilah Atas";
+                                    subtitle: "Logo muncul di samping pil tanggal untuk identitas meja kerja.";
+                                    toggled(v) => { root.toggle-show-logo(v); }
+                                }
+                            }
+                        }
+
+                        // Wallpaper Presets & Custom Image / GIF Card
+                        Rectangle {
+                            border-radius: 14px * s;
+                            background: Theme.cream;
+                            border-width: max(1.5px, 2px * s);
+                            border-color: Theme.border;
+
+                            VerticalLayout {
+                                padding: 14px * s;
+                                spacing: 10px * s;
+
+                                Text {
+                                    text: "TEMA LATAR & WALLPAPER KUSTOM (GAMBAR / ANIMASI GIF)";
+                                    color: Theme.brown-dark;
+                                    font-family: Theme.font-display;
+                                    font-size: 13.5px * s;
+                                    font-weight: 700;
+                                    letter-spacing: 0.6px * s;
+                                }
+
+                                HorizontalLayout {
+                                    height: 82px * s;
+                                    spacing: 10px * s;
+
+                                    for wp[widx] in [
+                                        { title: "Cream Ivory", sub: "Klasik Hangat", swatch: Theme.preset-cream },
+                                        { title: "Warm Mustard", sub: "Pegboard Kayu", swatch: Theme.preset-mustard },
+                                        { title: "Sky Pastel", sub: "Langit Cerah", swatch: Theme.preset-sky },
+                                        { title: "Mint Therapy", sub: "Tenang Lembut", swatch: Theme.preset-mint },
+                                    ] : Rectangle {
+                                        horizontal-stretch: 1;
+                                        border-radius: 12px * s;
+                                        background: root.wallpaper-preset == widx ? Theme.yellow-soft : Theme.cream-paper;
+                                        border-width: root.wallpaper-preset == widx ? max(2px, 3px * s) : max(1.5px, 2px * s);
+                                        border-color: Theme.border;
+
+                                        VerticalLayout {
+                                            padding: 8px * s;
+                                            spacing: 5px * s;
+                                            alignment: center;
+
+                                            Rectangle {
+                                                height: 30px * s;
+                                                border-radius: 7px * s;
+                                                background: wp.swatch;
+                                                border-width: max(1px, 1.5px * s);
+                                                border-color: Theme.border;
+                                            }
+
+                                            Text {
+                                                text: root.wallpaper-preset == widx ? ("• " + wp.title) : wp.title;
+                                                color: Theme.brown-dark;
+                                                font-family: Theme.font-body;
+                                                font-size: 11.5px * s;
+                                                font-weight: 700;
+                                                horizontal-alignment: center;
+                                            }
+
+                                            Text {
+                                                text: wp.sub;
+                                                color: Theme.brown-muted;
+                                                font-family: Theme.font-body;
+                                                font-size: 10px * s;
+                                                horizontal-alignment: center;
+                                            }
+                                        }
+
+                                        TouchArea {
+                                            mouse-cursor: pointer;
+                                            clicked => { root.select-wallpaper-preset(widx); }
+                                        }
+                                    }
+
+                                    // Preset 4: Custom Image / GIF
+                                    Rectangle {
+                                        horizontal-stretch: 1;
+                                        border-radius: 12px * s;
+                                        background: root.wallpaper-preset == 4 ? Theme.yellow-soft : Theme.cream-paper;
+                                        border-width: root.wallpaper-preset == 4 ? max(2px, 3px * s) : max(1.5px, 2px * s);
+                                        border-color: Theme.border;
+
+                                        VerticalLayout {
+                                            padding: 8px * s;
+                                            spacing: 5px * s;
+                                            alignment: center;
+
+                                            Rectangle {
+                                                height: 30px * s;
+                                                border-radius: 7px * s;
+                                                background: root.has-custom-wallpaper ? Theme.green-soft : Theme.cream-deep;
+                                                border-width: max(1px, 1.5px * s);
+                                                border-color: Theme.border;
+
+                                                Text {
+                                                    text: root.has-custom-wallpaper ? (root.wallpaper-is-gif ? "GIF AKTIF" : "FOTO AKTIF") : "IMG / GIF";
+                                                    color: Theme.brown-dark;
+                                                    font-family: Theme.font-display;
+                                                    font-size: 11px * s;
+                                                    font-weight: 700;
+                                                    horizontal-alignment: center;
+                                                    vertical-alignment: center;
+                                                    width: parent.width;
+                                                    height: parent.height;
+                                                }
+                                            }
+
+                                            Text {
+                                                text: root.wallpaper-preset == 4 ? "• Kustom" : "Kustom";
+                                                color: Theme.brown-dark;
+                                                font-family: Theme.font-body;
+                                                font-size: 11.5px * s;
+                                                font-weight: 700;
+                                                horizontal-alignment: center;
+                                            }
+
+                                            Text {
+                                                text: "Foto / GIF";
+                                                color: Theme.brown-muted;
+                                                font-family: Theme.font-body;
+                                                font-size: 10px * s;
+                                                horizontal-alignment: center;
+                                            }
+                                        }
+
+                                        TouchArea {
+                                            mouse-cursor: pointer;
+                                            clicked => {
+                                                if (root.has-custom-wallpaper) {
+                                                    root.select-wallpaper-preset(4);
+                                                } else {
+                                                    root.pick-custom-wallpaper();
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+
+                                HorizontalLayout {
+                                    height: 36px * s;
+                                    spacing: 10px * s;
+
+                                    TactileButton {
+                                        s: root.s;
+                                        width: 248px * s;
+                                        height: 36px * s;
+                                        label: "Pilih Gambar / GIF Wallpaper...";
+                                        bg: Theme.yellow;
+                                        fg: Theme.brown-dark;
+                                        font-sz: 12.5px * s;
+                                        clicked => { root.pick-custom-wallpaper(); }
+                                    }
+
+                                    TactileButton {
+                                        s: root.s;
+                                        width: 186px * s;
+                                        height: 36px * s;
+                                        label: "Hapus Wallpaper Kustom";
+                                        bg: Theme.cream-paper;
+                                        fg: Theme.brown-dark;
+                                        font-sz: 12px * s;
+                                        enabled: root.has-custom-wallpaper;
+                                        clicked => { root.clear-custom-wallpaper(); }
+                                    }
+                                }
+
+                                CartoonSwitch {
+                                    s: root.s;
+                                    checked: root.show-pegboard-dots;
+                                    label: "Tampilkan Pola Titik Pegboard di Latar Belakang";
+                                    subtitle: "Matikan jika memakai wallpaper foto/GIF penuh agar gambar lebih bersih.";
+                                    toggled(v) => { root.toggle-pegboard-dots(v); }
+                                }
+                            }
+                        }
+                    }
+
+                    // ==========================================
+                    // TAB 1: SUSUNAN JENDELA (WIDGET VISIBILITY)
+                    // ==========================================
+                    if root.active-tab == 1 : VerticalLayout {
+                        spacing: 12px * s;
+
+                        HorizontalLayout {
+                            alignment: space-between;
+                            height: 34px * s;
+
+                            Text {
+                                text: "PILIH WIDGET YANG TAMPIL DI PAPAN MEJA DIGITAL";
+                                color: Theme.brown-dark;
+                                font-family: Theme.font-display;
+                                font-size: 14.5px * s;
+                                font-weight: 700;
+                                letter-spacing: 0.6px * s;
+                                vertical-alignment: center;
+                            }
+
+                            TactileButton {
+                                s: root.s;
+                                width: 176px * s;
+                                height: 32px * s;
+                                label: "Tampilkan Semua";
+                                bg: Theme.green-soft;
+                                fg: Theme.brown-dark;
+                                font-sz: 12px * s;
+                                clicked => { root.show-all-widgets(); }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            spacing: 14px * s;
+
+                            // Left column (7 switches)
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: 8px * s;
+
+                                CartoonSwitch {
+                                    s: root.s;
+                                    checked: root.vis-todo;
+                                    label: "To-Do Clipboard (Tugas Hari Ini)";
+                                    toggled(v) => { root.toggle-widget("todo", v); }
+                                }
+                                CartoonSwitch {
+                                    s: root.s;
+                                    checked: root.vis-media;
+                                    label: "Media & Lirik (Now Playing)";
+                                    toggled(v) => { root.toggle-widget("media", v); }
+                                }
+                                CartoonSwitch {
+                                    s: root.s;
+                                    checked: root.vis-shelf;
+                                    label: "Rak Pajangan Star Champs";
+                                    toggled(v) => { root.toggle-widget("shelf", v); }
+                                }
+                                CartoonSwitch {
+                                    s: root.s;
+                                    checked: root.vis-polaroid;
+                                    label: "Foto Polaroid (3 Bingkai + GIF)";
+                                    toggled(v) => { root.toggle-widget("polaroid", v); }
+                                }
+                                CartoonSwitch {
+                                    s: root.s;
+                                    checked: root.vis-schedule;
+                                    label: "Jadwal Sesi & Tenggat";
+                                    toggled(v) => { root.toggle-widget("schedule", v); }
+                                }
+                                CartoonSwitch {
+                                    s: root.s;
+                                    checked: root.vis-calendar;
+                                    label: "Kalender & Agenda";
+                                    toggled(v) => { root.toggle-widget("calendar", v); }
+                                }
+                                CartoonSwitch {
+                                    s: root.s;
+                                    checked: root.vis-quote;
+                                    label: "Kartu Kutipan Motivasi";
+                                    toggled(v) => { root.toggle-widget("quote", v); }
+                                }
+                            }
+
+                            // Right column (6 switches)
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: 8px * s;
+
+                                CartoonSwitch {
+                                    s: root.s;
+                                    checked: root.vis-care;
+                                    label: "Alat & Ruang Terapi";
+                                    toggled(v) => { root.toggle-widget("care", v); }
+                                }
+                                CartoonSwitch {
+                                    s: root.s;
+                                    checked: root.vis-timer;
+                                    label: "Fokus FM (Timer Sesi)";
+                                    toggled(v) => { root.toggle-widget("timer", v); }
+                                }
+                                CartoonSwitch {
+                                    s: root.s;
+                                    checked: root.vis-journal;
+                                    label: "Jurnal Observasi";
+                                    toggled(v) => { root.toggle-widget("journal", v); }
+                                }
+                                CartoonSwitch {
+                                    s: root.s;
+                                    checked: root.vis-sky;
+                                    label: "Jendela Langit";
+                                    toggled(v) => { root.toggle-widget("sky", v); }
+                                }
+                                CartoonSwitch {
+                                    s: root.s;
+                                    checked: root.vis-sticky;
+                                    label: "Sticky Notes (Catatan Tempel)";
+                                    toggled(v) => { root.toggle-widget("sticky", v); }
+                                }
+                                CartoonSwitch {
+                                    s: root.s;
+                                    checked: root.show-dock;
+                                    label: "Cartoon Liquid-Glass Dock";
+                                    toggled(v) => { root.toggle-show-dock(v); }
+                                }
+                            }
+                        }
+                    }
+
+                    // ==========================================
+                    // TAB 2: DOCK & UKURAN
+                    // ==========================================
+                    if root.active-tab == 2 : VerticalLayout {
+                        spacing: 14px * s;
+
+                        // Global UI Scale Presets
+                        Rectangle {
+                            border-radius: 14px * s;
+                            background: Theme.cream;
+                            border-width: max(1.5px, 2px * s);
+                            border-color: Theme.border;
+
+                            VerticalLayout {
+                                padding: 14px * s;
+                                spacing: 10px * s;
+
+                                HorizontalLayout {
+                                    alignment: space-between;
+                                    Text {
+                                        text: "SKALA TAMPILAN PAPAN MEJA DIGITAL";
+                                        color: Theme.brown-dark;
+                                        font-family: Theme.font-display;
+                                        font-size: 14px * s;
+                                        font-weight: 700;
+                                        letter-spacing: 0.6px * s;
+                                    }
+                                    Text {
+                                        text: "Saat ini: " + round(root.user-ui-scale * 100) + "%";
+                                        color: Theme.green;
+                                        font-family: Theme.font-body;
+                                        font-size: 12.5px * s;
+                                        font-weight: 700;
+                                    }
+                                }
+
+                                HorizontalLayout {
+                                    height: 44px * s;
+                                    spacing: 10px * s;
+
+                                    for sc in [
+                                        { val: 0.85, lbl: "85% (Ringkas)" },
+                                        { val: 1.00, lbl: "100% (Standar)" },
+                                        { val: 1.10, lbl: "110% (Nyaman)" },
+                                        { val: 1.20, lbl: "120% (Besar)" },
+                                    ] : TactileButton {
+                                        s: root.s;
+                                        horizontal-stretch: 1;
+                                        height: 40px * s;
+                                        label: sc.lbl;
+                                        bg: abs(root.user-ui-scale - sc.val) < 0.03 ? Theme.yellow : Theme.cream-paper;
+                                        fg: Theme.brown-dark;
+                                        font-sz: 12.5px * s;
+                                        clicked => { root.set-ui-scale(sc.val); }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Dock Controls
+                        Rectangle {
+                            border-radius: 14px * s;
+                            background: Theme.cream;
+                            border-width: max(1.5px, 2px * s);
+                            border-color: Theme.border;
+
+                            VerticalLayout {
+                                padding: 14px * s;
+                                spacing: 10px * s;
+
+                                Text {
+                                    text: "STAR CHAMPS CARTOON LIQUID-GLASS DOCK";
+                                    color: Theme.brown-dark;
+                                    font-family: Theme.font-display;
+                                    font-size: 14px * s;
+                                    font-weight: 700;
+                                    letter-spacing: 0.6px * s;
+                                }
+
+                                CartoonSwitch {
+                                    s: root.s;
+                                    checked: root.show-dock;
+                                    label: "Aktifkan Cartoon Liquid-Glass Dock di Bawah Layar";
+                                    subtitle: "Akses cepat Jurnal, Musik/Lirik, Pengaturan, dan pintasan aplikasi/folder/URL Anda.";
+                                    toggled(v) => { root.toggle-show-dock(v); }
+                                }
+
+                                HorizontalLayout {
+                                    height: 40px * s;
+                                    spacing: 10px * s;
+
+                                    Text {
+                                        text: "Ukuran Dock:";
+                                        color: Theme.brown-dark;
+                                        font-family: Theme.font-body;
+                                        font-size: 12.5px * s;
+                                        font-weight: 700;
+                                        vertical-alignment: center;
+                                    }
+
+                                    for sz[sidx] in ["Kecil", "Sedang", "Besar"] : TactileButton {
+                                        s: root.s;
+                                        width: 102px * s;
+                                        height: 36px * s;
+                                        label: sz;
+                                        bg: root.dock-size == sidx ? Theme.yellow : Theme.cream-paper;
+                                        fg: Theme.brown-dark;
+                                        font-sz: 12.5px * s;
+                                        clicked => { root.set-dock-size(sidx); }
+                                    }
+
+                                    Rectangle { horizontal-stretch: 1; background: transparent; }
+
+                                    TactileButton {
+                                        s: root.s;
+                                        width: 196px * s;
+                                        height: 36px * s;
+                                        label: "Kelola Pintasan Dock ›";
+                                        bg: Theme.blue-soft;
+                                        fg: Theme.brown-dark;
+                                        font-sz: 12px * s;
+                                        clicked => {
+                                            root.close();
+                                            root.open-shortcut-modal();
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // ==========================================
+                    // TAB 3: DATA & SISTEM
+                    // ==========================================
+                    if root.active-tab == 3 : VerticalLayout {
+                        spacing: 14px * s;
+
+                        // Local-First Privacy, Permanent Wallpaper & Optional LRCLIB Lyrics Card
+                        Rectangle {
+                            border-radius: 14px * s;
+                            background: Theme.cream;
+                            border-width: max(1.5px, 2px * s);
+                            border-color: Theme.border;
+
+                            VerticalLayout {
+                                padding: 14px * s;
+                                spacing: 10px * s;
+
+                                HorizontalLayout {
+                                    alignment: space-between;
+                                    spacing: 10px * s;
+
+                                    Text {
+                                        text: "PRIVASI LOKAL, LIRIK & WALLPAPER PERMANEN";
+                                        color: Theme.brown-dark;
+                                        font-family: Theme.font-display;
+                                        font-size: 14px * s;
+                                        font-weight: 700;
+                                        letter-spacing: 0.6px * s;
+                                        vertical-alignment: center;
+                                    }
+
+                                    Rectangle {
+                                        width: 186px * s;
+                                        height: 28px * s;
+                                        border-radius: 14px * s;
+                                        background: root.auto-lyrics-online ? Theme.blue-soft : Theme.green-soft;
+                                        border-width: max(1.5px, 2px * s);
+                                        border-color: root.auto-lyrics-online ? Theme.border : Theme.green;
+
+                                        Text {
+                                            text: root.auto-lyrics-online ? "LOKAL + CACHE LRCLIB" : "100% OFFLINE (0 BYTE)";
+                                            color: root.auto-lyrics-online ? Theme.brown-dark : Theme.green;
+                                            font-family: Theme.font-display;
+                                            font-size: 12px * s;
+                                            font-weight: 700;
+                                            letter-spacing: 0.5px * s;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                            width: parent.width;
+                                            height: parent.height;
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    text: "Meja Digital v2.2 menyimpan semua catatan, jadwal, foto, dan jurnal secara lokal di perangkat Anda, dengan jendela wallpaper desktop permanen (selalu di belakang jendela kerja & otomatis pulih setelah Win+D). Untuk menutup aplikasi, gunakan menu 'Keluar' di ikon system tray.";
+                                    color: Theme.brown-muted;
+                                    font-family: Theme.font-body;
+                                    font-size: 12px * s;
+                                    wrap: word-wrap;
+                                }
+
+                                CartoonSwitch {
+                                    s: root.s;
+                                    checked: root.auto-lyrics-online;
+                                    label: "Lirik Otomatis (LRCLIB)";
+                                    subtitle: "Lirik yang diunduh disimpan otomatis ke cache lokal. Matikan kapan saja untuk mode offline ketat 0-byte.";
+                                    toggled(v) => { root.toggle-auto-lyrics(v); }
+                                }
+
+                                HorizontalLayout {
+                                    spacing: 8px * s;
+
+                                    for info in [
+                                        { title: root.auto-lyrics-online ? "Cache Lirik Lokal" : "0 Byte Jaringan", bg: Theme.green-soft },
+                                        { title: "Wallpaper Permanen (HWND_BOTTOM)", bg: Theme.blue-soft },
+                                        { title: "Anti-Reset %LOCALAPPDATA%", bg: Theme.yellow-soft },
+                                    ] : Rectangle {
+                                        horizontal-stretch: 1;
+                                        height: 30px * s;
+                                        border-radius: 8px * s;
+                                        background: info.bg;
+                                        border-width: max(1px, 1.5px * s);
+                                        border-color: Theme.border;
+
+                                        Text {
+                                            text: info.title;
+                                            color: Theme.brown-dark;
+                                            font-family: Theme.font-body;
+                                            font-size: 11px * s;
+                                            font-weight: 700;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                            width: parent.width;
+                                            height: parent.height;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Local Data Storage & Safe 2-Click Reset
+                        Rectangle {
+                            border-radius: 14px * s;
+                            background: Theme.cream;
+                            border-width: max(1.5px, 2px * s);
+                            border-color: Theme.border;
+
+                            VerticalLayout {
+                                padding: 14px * s;
+                                spacing: 10px * s;
+
+                                Text {
+                                    text: "DATA LOKAL & PENYIMPANAN ANTI-RESET";
+                                    color: Theme.brown-dark;
+                                    font-family: Theme.font-display;
+                                    font-size: 14px * s;
+                                    font-weight: 700;
+                                    letter-spacing: 0.6px * s;
+                                }
+
+                                Rectangle {
+                                    height: 34px * s;
+                                    border-radius: 8px * s;
+                                    background: Theme.cream-paper;
+                                    border-width: max(1px, 1.5px * s);
+                                    border-color: #D4C8B4;
+
+                                    Text {
+                                        x: 10px * s;
+                                        width: parent.width - 20px * s;
+                                        height: parent.height;
+                                        text: "Lokasi data: " + root.data-dir-path;
+                                        color: Theme.brown-muted;
+                                        font-family: Theme.font-body;
+                                        font-size: 11.5px * s;
+                                        font-weight: 600;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                }
+
+                                HorizontalLayout {
+                                    height: 38px * s;
+                                    spacing: 10px * s;
+
+                                    TactileButton {
+                                        s: root.s;
+                                        width: 174px * s;
+                                        height: 38px * s;
+                                        label: "Buka Folder Data";
+                                        bg: Theme.blue-soft;
+                                        fg: Theme.brown-dark;
+                                        font-sz: 12.5px * s;
+                                        clicked => { root.open-data-folder(); }
+                                    }
+
+                                    Rectangle { horizontal-stretch: 1; background: transparent; }
+
+                                    if root.confirm-clear : TactileButton {
+                                        s: root.s;
+                                        width: 96px * s;
+                                        height: 38px * s;
+                                        label: "Batal";
+                                        bg: Theme.cream-paper;
+                                        fg: Theme.brown-dark;
+                                        font-sz: 12px * s;
+                                        clicked => { root.confirm-clear = false; }
+                                    }
+
+                                    TactileButton {
+                                        s: root.s;
+                                        width: root.confirm-clear ? 276px * s : 212px * s;
+                                        height: 38px * s;
+                                        label: root.confirm-clear ? "Klik Lagi: Yakin Kosongkan Semua!" : "Kosongkan Semua Konten";
+                                        bg: root.confirm-clear ? Theme.danger : Theme.danger-soft;
+                                        fg: root.confirm-clear ? Theme.cream-paper : Theme.danger;
+                                        font-sz: 12px * s;
+                                        clicked => {
+                                            if (root.confirm-clear) {
+                                                root.confirm-clear = false;
+                                                root.clear-all-content();
+                                            } else {
+                                                root.confirm-clear = true;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

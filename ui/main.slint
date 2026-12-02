@@ -1,0 +1,752 @@
+import {
+    Theme,
+    TodoRow,
+    StickyNoteData,
+    PolaroidData,
+    ScheduleSlotData,
+    DeadlineData,
+    CalendarCell,
+    AgendaRow,
+    CareItemData,
+    MiniCalCell,
+    QuoteRow,
+    DockItemData,
+    LyricRow,
+} from "theme.slint";
+
+import { TopBar } from "widgets/top_bar.slint";
+import { ShelfWidget } from "widgets/shelf_widget.slint";
+import { TodoClipboard } from "widgets/todo_clipboard.slint";
+import { MediaPlayerWidget } from "widgets/media_player.slint";
+import { StickyNoteCard, AddStickyButton } from "widgets/sticky_notes.slint";
+import { PolaroidsWidget } from "widgets/polaroids.slint";
+import { ScheduleDeadlinesWidget } from "widgets/schedule_deadlines.slint";
+import { CalendarAgendaWidget } from "widgets/calendar_agenda.slint";
+import { QuoteCardWidget } from "widgets/quote_card.slint";
+import { HygieneTrackerWidget } from "widgets/hygiene_tracker.slint";
+import { FocusTimerWidget } from "widgets/focus_timer.slint";
+import { JournalCoverWidget } from "widgets/journal_cover.slint";
+import { SkyWindowWidget } from "widgets/sky_window.slint";
+import { CartoonDock } from "widgets/cartoon_dock.slint";
+import { ToastWidget } from "widgets/toast.slint";
+
+import { ScheduleModal } from "modals/schedule_modal.slint";
+import { HygieneModal } from "modals/hygiene_modal.slint";
+import { JournalModal } from "modals/journal_modal.slint";
+import { QuotesModal } from "modals/quotes_modal.slint";
+import { ShortcutModal } from "modals/shortcut_modal.slint";
+import { LyricsModal } from "modals/lyrics_modal.slint";
+import { SettingsModal } from "modals/settings_modal.slint";
+
+export {
+    TodoRow,
+    StickyNoteData,
+    PolaroidData,
+    ScheduleSlotData,
+    DeadlineData,
+    CalendarCell,
+    AgendaRow,
+    CareItemData,
+    MiniCalCell,
+    QuoteRow,
+    DockItemData,
+    LyricRow,
+}
+
+export component MainWindow inherits Window {
+    title: "Meja Digital — Star Champs Indonesia";
+    no-frame: true;
+    default-font-family: Theme.font-body;
+    background: root.wallpaper-preset == 1 ? Theme.preset-mustard
+        : (root.wallpaper-preset == 2 ? Theme.preset-sky
+        : (root.wallpaper-preset == 3 ? Theme.preset-mint : Theme.preset-cream));
+    width: 1280px;
+    height: 672px;
+
+    // Insets from OS screen work area (in logical pixels)
+    in-out property <float> top-inset: 0.0;
+    in-out property <float> bottom-inset: 0.0;
+
+    // User UI Scale multiplier (0.8..1.25)
+    in-out property <float> user-ui-scale: 1.0;
+
+    // Single proportional scale factor for exact 1600x960 stage
+    property <float> scale-x: max(0.1, (root.width / 1px) / 1600.0);
+    property <float> scale-y: max(0.1, ((root.height / 1px) - root.top-inset - root.bottom-inset) / 960.0);
+    property <float> base-stage-scale: min(scale-x, scale-y);
+    property <float> stage-scale: base-stage-scale * clamp(root.user-ui-scale, 0.8, 1.25);
+    property <float> modal-scale: min(root.stage-scale, root.base-stage-scale * 1.05);
+
+    // === Wallpaper & Branding ===
+    in-out property <string> center-name: "STAR CHAMPS";
+    in-out property <bool> show-logo: true;
+    in-out property <int> wallpaper-preset: 0; // 0=Cream, 1=Mustard, 2=Sky, 3=Mint, 4=Custom Image/GIF
+    in-out property <bool> has-custom-wallpaper: false;
+    in-out property <bool> wallpaper-is-gif: false;
+    in-out property <image> custom-wallpaper-image;
+    in-out property <bool> show-pegboard-dots: true;
+
+    // === Widget Visibility Toggles ===
+    in-out property <bool> vis-top-bar: true;
+    in-out property <bool> vis-shelf: true;
+    in-out property <bool> vis-todo: true;
+    in-out property <bool> vis-media: true;
+    in-out property <bool> vis-sticky: true;
+    in-out property <bool> vis-polaroid: true;
+    in-out property <bool> vis-schedule: true;
+    in-out property <bool> vis-calendar: true;
+    in-out property <bool> vis-quote: true;
+    in-out property <bool> vis-care: true;
+    in-out property <bool> vis-timer: true;
+    in-out property <bool> vis-journal: true;
+    in-out property <bool> vis-sky: true;
+
+    // === Widget 1: Top Bar ===
+    in-out property <string> date-text: "Rabu, 2 Desember 2026";
+    in-out property <string> clock-text: "08:00:00";
+    in-out property <string> greeting-text: "SELAMAT PAGI, STAR CHAMPS";
+
+    // === Widget 3: To-Do ===
+    in-out property <[TodoRow]> todos: [];
+    in-out property <int> todo-done-count: 0;
+    in-out property <int> todo-total-count: 0;
+    callback toggle-todo(int);
+    callback delete-todo(int);
+    callback add-todo(string);
+
+    // === Widget 4: Sticky Notes ===
+    in-out property <[StickyNoteData]> sticky-notes: [];
+    callback add-sticky-note();
+    callback move-sticky-note(int, float, float);
+    callback edit-sticky-note(int, string);
+    callback delete-sticky-note(int);
+
+    // === Widget 5: Polaroids ===
+    in-out property <PolaroidData> polaroid-1;
+    in-out property <PolaroidData> polaroid-2;
+    in-out property <PolaroidData> polaroid-3;
+    callback pick-polaroid-photo(int);
+    callback clear-polaroid-photo(int);
+    callback edit-polaroid-caption(int, string);
+
+    // === Widget 6: Schedule & Deadlines ===
+    in-out property <string> today-day-name: "Rabu";
+    in-out property <[ScheduleSlotData]> today-slots: [];
+    in-out property <[DeadlineData]> deadlines: [];
+    callback toggle-deadline(int);
+    callback delete-deadline(int);
+    callback add-deadline(string, string);
+
+    // === Widget 7: Calendar & Agenda ===
+    in-out property <string> calendar-month-title: "DESEMBER 2026";
+    in-out property <[CalendarCell]> calendar-cells: [];
+    in-out property <string> selected-agenda-date-label: "Rabu, 2 Desember";
+    in-out property <[AgendaRow]> selected-date-agendas: [];
+    callback calendar-prev-month();
+    callback calendar-next-month();
+    callback calendar-select-date(string);
+    callback add-agenda(string, string);
+    callback delete-agenda(int);
+
+    // === Widget 8: Motivation Quotes & Quotes Modal ===
+    in-out property <string> quote-text: "";
+    in-out property <int> quote-num: 0;
+    in-out property <int> quote-total: 0;
+    in-out property <[QuoteRow]> quotes-list: [];
+    in-out property <bool> quotes-modal-open: false;
+    callback next-quote();
+    callback open-quotes-modal();
+    callback add-quote(string);
+    callback edit-quote(int, string);
+    callback delete-quote(int);
+
+    // === Widget 9: Hygiene / Therapy Equipment Tracker ===
+    in-out property <string> care-summary-text: "Belum diatur";
+    in-out property <int> care-summary-urgency: 2;
+    in-out property <[CareItemData]> care-items: [];
+    callback mark-care-done(int);
+    callback add-care-item(string, int);
+    callback delete-care-item(int);
+
+    // === Widget 10: Focus Timer (Fokus FM) ===
+    in-out property <string> timer-display: "25:00";
+    in-out property <string> timer-mode-label: "SESI TERAPI";
+    in-out property <int> timer-active-preset: 0;
+    in-out property <bool> timer-running: false;
+    in-out property <int> timer-sessions-done: 0;
+    callback timer-select-preset(int);
+    callback timer-adjust-minutes(int);
+    callback timer-toggle-start-pause();
+    callback timer-reset();
+    callback timer-skip();
+
+    // === Widget 11: Journal Cover & Modal ===
+    in-out property <string> journal-cover-date: "2 Desember 2026";
+    in-out property <int> journal-cover-mood: 0;
+    in-out property <string> journal-cover-mood-label: "Tenang";
+
+    in-out property <bool> journal-modal-open: false;
+    in-out property <string> journal-active-date-label: "";
+    in-out property <bool> journal-can-go-next: false;
+    in-out property <int> journal-mood-index: 0;
+    in-out property <[MiniCalCell]> journal-mini-cells: [];
+    in-out property <string> journal-mini-month-label: "";
+    in-out property <string> journal-grat-1: "";
+    in-out property <string> journal-grat-2: "";
+    in-out property <string> journal-grat-3: "";
+    in-out property <string> journal-reflection: "";
+
+    callback open-journal-modal();
+    callback journal-prev-day();
+    callback journal-next-day();
+    callback journal-select-date(string);
+    callback journal-set-mood(int);
+    callback journal-update-gratitude(int, string);
+    callback journal-update-reflection(string);
+
+    // === Widget 12: Sky Window ===
+    in-out property <int> sky-phase: 1;
+    in-out property <float> sky-progress: 0.5;
+    in-out property <string> sky-caption: "Langit cerah, semangat mendampingi";
+
+    // === Widget 13: Toast ===
+    in-out property <bool> toast-shown: false;
+    in-out property <string> toast-message: "";
+
+    // === Widget 14: Star Champs Cartoon Liquid-Glass Dock & Shortcut Modal ===
+    in-out property <bool> show-dock: true;
+    in-out property <int> dock-size: 1; // 0=Kecil, 1=Sedang, 2=Besar
+    in-out property <[DockItemData]> dock-shortcuts: [];
+    in-out property <bool> shortcut-modal-open: false;
+    in-out property <string> shortcut-draft-label: "";
+    in-out property <string> shortcut-draft-target: "";
+    in-out property <string> shortcut-draft-badge: "";
+    in-out property <int> shortcut-draft-color: 0;
+
+    callback open-shortcut-modal();
+    callback pick-shortcut-file();
+    callback pick-shortcut-folder();
+    callback add-dock-shortcut(string, string, string, int);
+    callback launch-dock-shortcut(int);
+    callback delete-dock-shortcut(int);
+
+    // === Widget 15: Media Player & Synced Lyrics ===
+    in-out property <bool> auto-lyrics-online: true;
+    in-out property <bool> media-active: false;
+    in-out property <bool> media-playing: false;
+    in-out property <string> media-title: "";
+    in-out property <string> media-artist: "";
+    in-out property <string> media-source: "";
+    in-out property <float> media-progress: 0.0;
+    in-out property <string> media-time-text: "00:00 / 00:00";
+    in-out property <bool> lyrics-loading: false;
+    in-out property <string> lyrics-status: "";
+    in-out property <string> lyric-prev: "";
+    in-out property <string> lyric-current: "";
+    in-out property <string> lyric-next: "";
+    in-out property <[LyricRow]> lyrics-lines: [];
+    in-out property <bool> lyrics-modal-open: false;
+    in-out property <string> lyrics-raw-text: "";
+    in-out property <string> lyrics-search-title: "";
+    in-out property <string> lyrics-search-artist: "";
+
+    callback media-toggle-play();
+    callback media-next();
+    callback media-prev();
+    callback open-lyrics-modal();
+    callback search-lyrics(string, string);
+    callback save-custom-lyrics(string);
+    callback toggle-auto-lyrics(bool);
+
+    // === Schedule Modal ===
+    in-out property <bool> schedule-modal-open: false;
+    in-out property <string> schedule-modal-day: "Senin";
+    in-out property <[ScheduleSlotData]> schedule-modal-slots: [];
+    callback open-schedule-modal();
+    callback schedule-modal-select-day(string);
+    callback schedule-modal-add-slot(string, string, string, string, string, bool);
+    callback schedule-modal-delete-slot(string, int);
+
+    // === Hygiene Modal ===
+    in-out property <bool> hygiene-modal-open: false;
+
+    // === Settings Modal ===
+    in-out property <bool> settings-modal-open: false;
+    in-out property <string> data-dir-path: "%LOCALAPPDATA%\\MejaDigital\\data";
+    callback open-settings();
+    callback set-center-name(string);
+    callback toggle-show-logo(bool);
+    callback select-wallpaper-preset(int);
+    callback pick-custom-wallpaper();
+    callback clear-custom-wallpaper();
+    callback toggle-pegboard-dots(bool);
+    callback toggle-widget(string, bool);
+    callback show-all-widgets();
+    callback set-ui-scale(float);
+    callback toggle-show-dock(bool);
+    callback set-dock-size(int);
+    callback open-data-folder();
+    callback clear-all-content();
+
+    // Global Esc key handler to close any open modal cleanly
+    key-scope := FocusScope {
+        width: parent.width;
+        height: parent.height;
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                if (root.journal-modal-open
+                    || root.schedule-modal-open
+                    || root.hygiene-modal-open
+                    || root.quotes-modal-open
+                    || root.shortcut-modal-open
+                    || root.lyrics-modal-open
+                    || root.settings-modal-open)
+                {
+                    root.journal-modal-open = false;
+                    root.schedule-modal-open = false;
+                    root.hygiene-modal-open = false;
+                    root.quotes-modal-open = false;
+                    root.shortcut-modal-open = false;
+                    root.lyrics-modal-open = false;
+                    root.settings-modal-open = false;
+                    return accept;
+                }
+            }
+            return reject;
+        }
+    }
+
+    // Custom Image / Animated GIF Wallpaper Background Layer (preset == 4)
+    if root.wallpaper-preset == 4 && root.has-custom-wallpaper : Image {
+        source: root.custom-wallpaper-image;
+        width: parent.width;
+        height: parent.height;
+        image-fit: cover;
+    }
+
+    // Optional Full-screen Pegboard Dot Grid Overlay (26px tiled SVG - ultra low RAM/CPU)
+    if root.show-pegboard-dots : Image {
+        source: @image-url("../assets/svg/pegboard_tile.svg");
+        width: parent.width;
+        height: parent.height;
+        horizontal-tiling: repeat;
+        vertical-tiling: repeat;
+    }
+
+    // Centered Proportional 1600x960 Stage
+    stage := Rectangle {
+        property <float> s: root.stage-scale;
+        width: 1600px * s;
+        height: 960px * s;
+        x: (root.width - self.width) / 2;
+        y: root.top-inset * 1px + ((root.height - (root.top-inset + root.bottom-inset) * 1px) - self.height) / 2;
+        background: transparent;
+
+        // 1. Bilah Atas (40, 26)
+        TopBar {
+            visible: root.vis-top-bar;
+            s: stage.s;
+            x: 40px * stage.s;
+            y: 26px * stage.s;
+            date-text: root.date-text;
+            clock-text: root.clock-text;
+            greeting-text: root.greeting-text;
+            show-logo: root.show-logo;
+            open-settings => {
+                root.settings-modal-open = true;
+                root.open-settings();
+                key-scope.focus();
+            }
+        }
+
+        // 2. Rak Pajangan (40, 88, 380x165)
+        ShelfWidget {
+            visible: root.vis-shelf;
+            s: stage.s;
+            x: 40px * stage.s;
+            y: 88px * stage.s;
+        }
+
+        // 3. To-Do Clipboard (40, 266, 380x404)
+        TodoClipboard {
+            visible: root.vis-todo;
+            s: stage.s;
+            x: 40px * stage.s;
+            y: 266px * stage.s;
+            items: root.todos;
+            done-count: root.todo-done-count;
+            total-count: root.todo-total-count;
+            toggle-todo(id) => { root.toggle-todo(id); }
+            delete-todo(id) => { root.delete-todo(id); }
+            add-todo(txt) => { root.add-todo(txt); }
+        }
+
+        // 15. Media Player & Synced Lyrics (40, 690, 380x202)
+        MediaPlayerWidget {
+            visible: root.vis-media;
+            s: stage.s;
+            x: 40px * stage.s;
+            y: 690px * stage.s;
+            media-active: root.media-active;
+            media-playing: root.media-playing;
+            media-title: root.media-title;
+            media-artist: root.media-artist;
+            media-source: root.media-source;
+            media-progress: root.media-progress;
+            media-time-text: root.media-time-text;
+            lyrics-loading: root.lyrics-loading;
+            lyrics-status: root.lyrics-status;
+            auto-lyrics-online: root.auto-lyrics-online;
+            lyric-prev: root.lyric-prev;
+            lyric-current: root.lyric-current;
+            lyric-next: root.lyric-next;
+            media-toggle-play => { root.media-toggle-play(); }
+            media-prev => { root.media-prev(); }
+            media-next => { root.media-next(); }
+            open-lyrics-modal => {
+                if (root.lyrics-search-title == "" && root.media-title != "") {
+                    root.lyrics-search-title = root.media-title;
+                    root.lyrics-search-artist = root.media-artist;
+                }
+                root.lyrics-modal-open = true;
+                root.open-lyrics-modal();
+                key-scope.focus();
+            }
+        }
+
+        // 5. Foto Polaroid (450, 84, 470x278)
+        PolaroidsWidget {
+            visible: root.vis-polaroid;
+            s: stage.s;
+            x: 450px * stage.s;
+            y: 84px * stage.s;
+            photo1: root.polaroid-1;
+            photo2: root.polaroid-2;
+            photo3: root.polaroid-3;
+            pick-photo(slot) => { root.pick-polaroid-photo(slot); }
+            clear-photo(slot) => { root.clear-polaroid-photo(slot); }
+            edit-caption(slot, txt) => { root.edit-polaroid-caption(slot, txt); }
+        }
+
+        // 6. Jadwal Sesi & Tenggat (450, 374, 455x490)
+        ScheduleDeadlinesWidget {
+            visible: root.vis-schedule;
+            s: stage.s;
+            x: 450px * stage.s;
+            y: 374px * stage.s;
+            day-name: root.today-day-name;
+            slots: root.today-slots;
+            deadlines: root.deadlines;
+            open-schedule-modal => {
+                root.open-schedule-modal();
+                key-scope.focus();
+            }
+            toggle-deadline(id) => { root.toggle-deadline(id); }
+            delete-deadline(id) => { root.delete-deadline(id); }
+            add-deadline(title, dt) => { root.add-deadline(title, dt); }
+        }
+
+        // 7. Kalender & Agenda (935, 26, 340x572)
+        CalendarAgendaWidget {
+            visible: root.vis-calendar;
+            s: stage.s;
+            x: 935px * stage.s;
+            y: 26px * stage.s;
+            month-title: root.calendar-month-title;
+            cells: root.calendar-cells;
+            selected-date-label: root.selected-agenda-date-label;
+            agendas: root.selected-date-agendas;
+            prev-month => { root.calendar-prev-month(); }
+            next-month => { root.calendar-next-month(); }
+            select-date(dk) => { root.calendar-select-date(dk); }
+            add-agenda(tm, tx) => { root.add-agenda(tm, tx); }
+            delete-agenda(id) => { root.delete-agenda(id); }
+        }
+
+        // 8. Kutipan Motivasi (935, 612, 162x252)
+        QuoteCardWidget {
+            visible: root.vis-quote;
+            s: stage.s;
+            x: 935px * stage.s;
+            y: 612px * stage.s;
+            quote-text: root.quote-text;
+            quote-num: root.quote-num;
+            quote-total: root.quote-total;
+            next-quote => { root.next-quote(); }
+            open-quotes-modal => {
+                root.quotes-modal-open = true;
+                root.open-quotes-modal();
+                key-scope.focus();
+            }
+        }
+
+        // 9. Alat & Ruang Terapi (1113, 612, 162x252)
+        HygieneTrackerWidget {
+            visible: root.vis-care;
+            s: stage.s;
+            x: 1113px * stage.s;
+            y: 612px * stage.s;
+            summary-text: root.care-summary-text;
+            summary-urgency: root.care-summary-urgency;
+            items: root.care-items;
+            open-hygiene-modal => {
+                root.hygiene-modal-open = true;
+                key-scope.focus();
+            }
+        }
+
+        // 10. Timer Sesi / Fokus FM (1300, 26, 270x330)
+        FocusTimerWidget {
+            visible: root.vis-timer;
+            s: stage.s;
+            x: 1300px * stage.s;
+            y: 26px * stage.s;
+            timer-display: root.timer-display;
+            mode-label: root.timer-mode-label;
+            active-preset: root.timer-active-preset;
+            running: root.timer-running;
+            sessions-done: root.timer-sessions-done;
+            select-preset(idx) => { root.timer-select-preset(idx); }
+            adjust-minutes(delta) => { root.timer-adjust-minutes(delta); }
+            toggle-start-pause => { root.timer-toggle-start-pause(); }
+            reset-timer => { root.timer-reset(); }
+            skip-phase => { root.timer-skip(); }
+        }
+
+        // 11. Jurnal Observasi (1308, 370, 254x140)
+        JournalCoverWidget {
+            visible: root.vis-journal;
+            s: stage.s;
+            x: 1308px * stage.s;
+            y: 370px * stage.s;
+            date-short: root.journal-cover-date;
+            mood-index: root.journal-cover-mood;
+            mood-label: root.journal-cover-mood-label;
+            open-journal => {
+                root.open-journal-modal();
+                key-scope.focus();
+            }
+        }
+
+        // 12. Jendela Langit (1300, 524, 270x340)
+        SkyWindowWidget {
+            visible: root.vis-sky;
+            s: stage.s;
+            x: 1300px * stage.s;
+            y: 524px * stage.s;
+            sky-phase: root.sky-phase;
+            sky-progress: root.sky-progress;
+            caption: root.sky-caption;
+        }
+
+        // 4. Sticky Notes Add Button (40, 908) + Draggable Notes Overlay
+        AddStickyButton {
+            visible: root.vis-sticky;
+            s: stage.s;
+            x: 40px * stage.s;
+            y: 908px * stage.s;
+            clicked => { root.add-sticky-note(); }
+        }
+
+        if root.vis-sticky : Rectangle {
+            width: parent.width;
+            height: parent.height;
+            background: transparent;
+
+            for note in root.sticky-notes : StickyNoteCard {
+                s: stage.s;
+                note: note;
+                move-note(id, nx, ny) => { root.move-sticky-note(id, nx, ny); }
+                edit-note(id, txt) => { root.edit-sticky-note(id, txt); }
+                delete-note(id) => { root.delete-sticky-note(id); }
+            }
+        }
+
+        // 14. Star Champs Cartoon Liquid-Glass Dock (Bottom Center)
+        CartoonDock {
+            visible: root.show-dock;
+            s: stage.s;
+            dock-size: root.dock-size;
+            shortcuts: root.dock-shortcuts;
+            media-playing: root.media-playing;
+            x: (parent.width - self.width) / 2;
+            y: 954px * stage.s - self.height;
+            open-journal => {
+                root.open-journal-modal();
+                key-scope.focus();
+            }
+            open-lyrics-modal => {
+                if (root.lyrics-search-title == "" && root.media-title != "") {
+                    root.lyrics-search-title = root.media-title;
+                    root.lyrics-search-artist = root.media-artist;
+                }
+                root.lyrics-modal-open = true;
+                root.open-lyrics-modal();
+                key-scope.focus();
+            }
+            open-settings => {
+                root.settings-modal-open = true;
+                root.open-settings();
+                key-scope.focus();
+            }
+            open-shortcut-modal => {
+                root.shortcut-modal-open = true;
+                root.open-shortcut-modal();
+                key-scope.focus();
+            }
+            launch-shortcut(id) => { root.launch-dock-shortcut(id); }
+            delete-shortcut(id) => { root.delete-dock-shortcut(id); }
+        }
+
+        // 13. Toast Notifikasi (Positioned cleanly above CartoonDock)
+        ToastWidget {
+            s: stage.s;
+            x: (parent.width - self.width) / 2;
+            y: (root.show-dock ? 814px : 898px) * stage.s;
+            shown: root.toast-shown;
+            message: root.toast-message;
+        }
+    }
+
+    // === 7 Interactive Modals (Full-window backdrop, cleanly scaled) ===
+    ScheduleModal {
+        s: root.modal-scale;
+        open: root.schedule-modal-open;
+        selected-day: root.schedule-modal-day;
+        day-slots: root.schedule-modal-slots;
+        close => { root.schedule-modal-open = false; }
+        select-day(d) => { root.schedule-modal-select-day(d); }
+        add-slot(d, st, en, ti, dt, br) => { root.schedule-modal-add-slot(d, st, en, ti, dt, br); }
+        delete-slot(d, id) => { root.schedule-modal-delete-slot(d, id); }
+    }
+
+    HygieneModal {
+        s: root.modal-scale;
+        open: root.hygiene-modal-open;
+        items: root.care-items;
+        close => { root.hygiene-modal-open = false; }
+        mark-done(id) => { root.mark-care-done(id); }
+        add-care-item(name, cycle) => { root.add-care-item(name, cycle); }
+        delete-care-item(id) => { root.delete-care-item(id); }
+    }
+
+    JournalModal {
+        s: root.modal-scale;
+        open: root.journal-modal-open;
+        active-date-label: root.journal-active-date-label;
+        can-go-next: root.journal-can-go-next;
+        mood-index: root.journal-mood-index;
+        mini-cells: root.journal-mini-cells;
+        mini-month-label: root.journal-mini-month-label;
+        grat-1 <=> root.journal-grat-1;
+        grat-2 <=> root.journal-grat-2;
+        grat-3 <=> root.journal-grat-3;
+        reflection <=> root.journal-reflection;
+        close => { root.journal-modal-open = false; }
+        prev-day => { root.journal-prev-day(); }
+        next-day => { root.journal-next-day(); }
+        select-date(dk) => { root.journal-select-date(dk); }
+        set-mood(idx) => { root.journal-set-mood(idx); }
+        update-gratitude(slot, txt) => { root.journal-update-gratitude(slot, txt); }
+        update-reflection(txt) => { root.journal-update-reflection(txt); }
+    }
+
+    QuotesModal {
+        s: root.modal-scale;
+        open: root.quotes-modal-open;
+        quotes: root.quotes-list;
+        close => { root.quotes-modal-open = false; }
+        add-quote(txt) => { root.add-quote(txt); }
+        edit-quote(id, txt) => { root.edit-quote(id, txt); }
+        delete-quote(id) => { root.delete-quote(id); }
+    }
+
+    ShortcutModal {
+        s: root.modal-scale;
+        open: root.shortcut-modal-open;
+        shortcuts: root.dock-shortcuts;
+        draft-label <=> root.shortcut-draft-label;
+        draft-target <=> root.shortcut-draft-target;
+        draft-badge <=> root.shortcut-draft-badge;
+        draft-color <=> root.shortcut-draft-color;
+        close => { root.shortcut-modal-open = false; }
+        pick-shortcut-file => { root.pick-shortcut-file(); }
+        pick-shortcut-folder => { root.pick-shortcut-folder(); }
+        add-shortcut(lbl, tgt, bdg, clr) => { root.add-dock-shortcut(lbl, tgt, bdg, clr); }
+        launch-shortcut(id) => { root.launch-dock-shortcut(id); }
+        delete-shortcut(id) => { root.delete-dock-shortcut(id); }
+    }
+
+    LyricsModal {
+        s: root.modal-scale;
+        open: root.lyrics-modal-open;
+        media-active: root.media-active;
+        media-playing: root.media-playing;
+        media-title: root.media-title;
+        media-artist: root.media-artist;
+        media-source: root.media-source;
+        media-progress: root.media-progress;
+        media-time-text: root.media-time-text;
+        lyrics-loading: root.lyrics-loading;
+        lyrics-status: root.lyrics-status;
+        auto-lyrics-online: root.auto-lyrics-online;
+        lyrics-lines: root.lyrics-lines;
+        search-title <=> root.lyrics-search-title;
+        search-artist <=> root.lyrics-search-artist;
+        custom-lyrics-text <=> root.lyrics-raw-text;
+        close => { root.lyrics-modal-open = false; }
+        media-toggle-play => { root.media-toggle-play(); }
+        media-prev => { root.media-prev(); }
+        media-next => { root.media-next(); }
+        search-lyrics(ti, ar) => { root.search-lyrics(ti, ar); }
+        save-custom-lyrics(txt) => { root.save-custom-lyrics(txt); }
+    }
+
+    SettingsModal {
+        s: root.modal-scale;
+        open: root.settings-modal-open;
+        center-name <=> root.center-name;
+        show-logo: root.show-logo;
+        wallpaper-preset: root.wallpaper-preset;
+        has-custom-wallpaper: root.has-custom-wallpaper;
+        wallpaper-is-gif: root.wallpaper-is-gif;
+        show-pegboard-dots: root.show-pegboard-dots;
+        vis-todo: root.vis-todo;
+        vis-media: root.vis-media;
+        vis-shelf: root.vis-shelf;
+        vis-polaroid: root.vis-polaroid;
+        vis-schedule: root.vis-schedule;
+        vis-calendar: root.vis-calendar;
+        vis-quote: root.vis-quote;
+        vis-care: root.vis-care;
+        vis-timer: root.vis-timer;
+        vis-journal: root.vis-journal;
+        vis-sky: root.vis-sky;
+        vis-sticky: root.vis-sticky;
+        user-ui-scale: root.user-ui-scale;
+        show-dock: root.show-dock;
+        dock-size: root.dock-size;
+        auto-lyrics-online: root.auto-lyrics-online;
+        data-dir-path: root.data-dir-path;
+        close => { root.settings-modal-open = false; }
+        set-center-name(nm) => { root.set-center-name(nm); }
+        toggle-show-logo(v) => { root.toggle-show-logo(v); }
+        select-wallpaper-preset(p) => { root.select-wallpaper-preset(p); }
+        pick-custom-wallpaper => { root.pick-custom-wallpaper(); }
+        clear-custom-wallpaper => { root.clear-custom-wallpaper(); }
+        toggle-pegboard-dots(v) => { root.toggle-pegboard-dots(v); }
+        toggle-widget(k, v) => { root.toggle-widget(k, v); }
+        show-all-widgets => { root.show-all-widgets(); }
+        set-ui-scale(sc) => { root.set-ui-scale(sc); }
+        toggle-show-dock(v) => { root.toggle-show-dock(v); }
+        set-dock-size(sz) => { root.set-dock-size(sz); }
+        open-shortcut-modal => {
+            root.shortcut-modal-open = true;
+            root.open-shortcut-modal();
+            key-scope.focus();
+        }
+        toggle-auto-lyrics(v) => { root.toggle-auto-lyrics(v); }
+        open-data-folder => { root.open-data-folder(); }
+        clear-all-content => { root.clear-all-content(); }
+    }
+}

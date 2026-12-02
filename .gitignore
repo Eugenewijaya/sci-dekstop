@@ -1,0 +1,31 @@
+# Rust / Cargo build outputs
+/target/
+.cargo-target*/
+.cargo/config.toml
+**/*.rs.bk
+
+# Temporary & backup files
+*.tmp
+*.bak
+*.last_good
+*.log
+*.swp
+*.swo
+*~
+
+# Local user state & runtime caches (never commit personal board data)
+/data/
+lyrics_cache/
+state.json
+state.json.*
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Local environment & secret files
+.env
+.env.*

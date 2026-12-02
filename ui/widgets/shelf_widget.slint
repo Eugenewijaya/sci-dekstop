@@ -1,0 +1,17 @@
+import { Theme } from "../theme.slint";
+
+// Widget 2: Rak Pajangan (40, 92, 380x165) — Static SVG shelf cached once
+export component ShelfWidget inherits Rectangle {
+    in property <float> s: 1.0;
+
+    width: 380px * s;
+    height: 165px * s;
+    background: transparent;
+
+    Image {
+        source: @image-url("../../assets/svg/rak.svg");
+        width: parent.width;
+        height: parent.height;
+        image-fit: contain;
+    }
+}

@@ -1,0 +1,498 @@
+import { Theme, PegCard, ScheduleSlotData, DeadlineData, CheckIcon } from "../theme.slint";
+
+// Widget 6: Jadwal Sesi & Tenggat (450, 374, 455x490)
+export component ScheduleDeadlinesWidget inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <string> day-name: "Rabu";
+    in property <[ScheduleSlotData]> slots: [];
+    in property <[DeadlineData]> deadlines: [];
+    in-out property <string> new-deadline-title: "";
+    in-out property <string> new-deadline-date: "";
+
+    callback open-schedule-modal();
+    callback toggle-deadline(int);
+    callback delete-deadline(int);
+    callback add-deadline(string, string);
+
+    width: 455px * s;
+    height: 490px * s;
+    background: transparent;
+
+    PegCard {
+        s: root.s;
+        width: parent.width;
+        height: parent.height - 4px * s;
+        fill-color: Theme.cream-paper;
+
+        VerticalLayout {
+            // Green Header Band
+            Rectangle {
+                height: 46px * s;
+                background: Theme.green;
+
+                Rectangle {
+                    y: parent.height - max(2px, 3px * s);
+                    width: parent.width;
+                    height: max(2px, 3px * s);
+                    background: Theme.border;
+                }
+
+                HorizontalLayout {
+                    padding-left: 16px * s;
+                    padding-right: 12px * s;
+                    alignment: space-between;
+
+                    HorizontalLayout {
+                        spacing: 8px * s;
+
+                        Text {
+                            text: "JADWAL HARI INI";
+                            color: Theme.cream-paper;
+                            font-family: Theme.font-display;
+                            font-size: 19px * s;
+                            font-weight: 700;
+                            letter-spacing: 0.8px * s;
+                            vertical-alignment: center;
+                        }
+
+                        Rectangle {
+                            width: 68px * s;
+                            height: 22px * s;
+                            y: (parent.height - self.height) / 2;
+                            border-radius: 11px * s;
+                            background: Theme.green-soft;
+                            border-width: max(1px, 1.5px * s);
+                            border-color: Theme.border;
+
+                            Text {
+                                text: root.day-name;
+                                color: Theme.brown-dark;
+                                font-family: Theme.font-body;
+                                font-size: 11.5px * s;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                                width: parent.width;
+                                height: parent.height;
+                            }
+                        }
+                    }
+
+                    // Button "Atur Jadwal ›"
+                    Rectangle {
+                        width: 102px * s;
+                        height: 28px * s;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: 8px * s;
+                        background: edit-ta.has-hover ? Theme.yellow-deep : Theme.yellow;
+                        border-width: max(1.5px, 2px * s);
+                        border-color: Theme.border;
+
+                        Text {
+                            text: "Atur Jadwal ›";
+                            color: Theme.brown-dark;
+                            font-family: Theme.font-body;
+                            font-size: 11.5px * s;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            width: parent.width;
+                            height: parent.height;
+                        }
+
+                        edit-ta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.open-schedule-modal(); }
+                        }
+                    }
+                }
+            }
+
+            // Therapy Schedule Scroll List
+            Flickable {
+                height: 238px * s;
+                content-height: sched-list.preferred-height + 16px * s;
+                interactive: true;
+
+                sched-list := VerticalLayout {
+                    x: 12px * s;
+                    y: 10px * s;
+                    width: parent.width - 24px * s;
+                    alignment: start;
+                    spacing: 6px * s;
+
+                    if root.slots.length == 0 : Rectangle {
+                        height: 76px * s;
+                        border-radius: 10px * s;
+                        background: Theme.cream;
+                        border-width: max(1px, 1.5px * s);
+                        border-color: #D8CCB8;
+
+                        VerticalLayout {
+                            padding: 10px * s;
+                            spacing: 4px * s;
+                            alignment: center;
+
+                            Text {
+                                text: "Belum ada jadwal sesi hari ini";
+                                color: Theme.brown-dark;
+                                font-family: Theme.font-body;
+                                font-size: 12.5px * s;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                            }
+
+                            Text {
+                                text: "Klik 'Atur Jadwal ›' di kanan atas untuk menambah sesi terapi/kelas";
+                                color: Theme.brown-muted;
+                                font-family: Theme.font-body;
+                                font-size: 11px * s;
+                                font-weight: 500;
+                                horizontal-alignment: center;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+
+                    for slot in root.slots : Rectangle {
+                        height: 44px * s;
+                        border-radius: 10px * s;
+                        background: slot.is-active ? Theme.yellow
+                            : (slot.is-break ? Theme.break-bg : Theme.cream);
+                        border-width: slot.is-active ? max(2px, 2.5px * s) : max(1px, 1.5px * s);
+                        border-color: slot.is-active ? Theme.border : #D4C8B4;
+
+                        HorizontalLayout {
+                            padding-left: 10px * s;
+                            padding-right: 10px * s;
+                            spacing: 10px * s;
+
+                            // Time badge
+                            Rectangle {
+                                width: 88px * s;
+                                height: 26px * s;
+                                y: (parent.height - self.height) / 2;
+                                border-radius: 7px * s;
+                                background: slot.is-active ? Theme.brown-dark : Theme.cream-paper;
+                                border-width: max(1px, 1.5px * s);
+                                border-color: Theme.border;
+
+                                Text {
+                                    text: slot.start + "-" + slot.end;
+                                    color: slot.is-active ? Theme.yellow : Theme.brown-dark;
+                                    font-family: Theme.font-body;
+                                    font-size: 11px * s;
+                                    font-weight: 700;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                    width: parent.width;
+                                    height: parent.height;
+                                }
+                            }
+
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                alignment: center;
+                                spacing: 1px * s;
+
+                                Text {
+                                    text: slot.title;
+                                    color: slot.is-break && !slot.is-active ? Theme.brown-muted : Theme.brown-dark;
+                                    font-family: Theme.font-body;
+                                    font-size: 13px * s;
+                                    font-weight: 700;
+                                    overflow: elide;
+                                }
+
+                                Text {
+                                    text: slot.is-active ? "SEDANG BERLANGSUNG • " + slot.detail : slot.detail;
+                                    color: slot.is-active ? Theme.brown-dark : Theme.brown-muted;
+                                    font-family: Theme.font-body;
+                                    font-size: 11px * s;
+                                    font-weight: slot.is-active ? 700 : 500;
+                                    overflow: elide;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Divider
+            Rectangle {
+                height: max(2px, 2.5px * s);
+                background: Theme.border;
+            }
+
+            // Deadlines Section (Tenggat Laporan & Asesmen)
+            Rectangle {
+                vertical-stretch: 1;
+                background: Theme.cream;
+
+                VerticalLayout {
+                    padding: 10px * s;
+                    spacing: 6px * s;
+
+                    HorizontalLayout {
+                        height: 20px * s;
+                        alignment: space-between;
+
+                        Text {
+                            text: "TENGGAT LAPORAN & ASESMEN";
+                            color: Theme.brown-dark;
+                            font-family: Theme.font-display;
+                            font-size: 14px * s;
+                            font-weight: 700;
+                            letter-spacing: 0.6px * s;
+                        }
+
+                        Text {
+                            text: root.deadlines.length + " target";
+                            color: Theme.brown-muted;
+                            font-family: Theme.font-body;
+                            font-size: 11px * s;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    Flickable {
+                        vertical-stretch: 1;
+                        content-height: dl-list.preferred-height;
+                        interactive: true;
+
+                        dl-list := VerticalLayout {
+                            width: parent.width;
+                            alignment: start;
+                            spacing: 5px * s;
+
+                            if root.deadlines.length == 0 : Rectangle {
+                                height: 48px * s;
+                                border-radius: 8px * s;
+                                background: Theme.cream-paper;
+                                border-width: max(1px, 1.5px * s);
+                                border-color: #D8CCB8;
+
+                                Text {
+                                    text: "Belum ada tenggat laporan — tambahkan target baru di bawah";
+                                    color: Theme.brown-muted;
+                                    font-family: Theme.font-body;
+                                    font-size: 11.5px * s;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                    width: parent.width;
+                                    height: parent.height;
+                                }
+                            }
+
+                            for dl in root.deadlines : Rectangle {
+                                height: 32px * s;
+                                border-radius: 8px * s;
+                                background: dl.done ? Theme.green-soft : Theme.cream-paper;
+                                border-width: max(1px, 1.5px * s);
+                                border-color: #D4C8B4;
+
+                                HorizontalLayout {
+                                    padding-left: 8px * s;
+                                    padding-right: 6px * s;
+                                    spacing: 6px * s;
+
+                                    // Check button with crisp vector CheckIcon
+                                    Rectangle {
+                                        width: 18px * s;
+                                        height: 18px * s;
+                                        y: (parent.height - self.height) / 2;
+                                        border-radius: 4px * s;
+                                        background: dl.done ? Theme.green : Theme.cream;
+                                        border-width: max(1px, 1.5px * s);
+                                        border-color: Theme.border;
+
+                                        CheckIcon {
+                                            visible: dl.done;
+                                            s: root.s * 0.85;
+                                            icon-color: Theme.cream-paper;
+                                            x: (parent.width - self.width) / 2;
+                                            y: (parent.height - self.height) / 2;
+                                        }
+
+                                        TouchArea {
+                                            mouse-cursor: pointer;
+                                            clicked => { root.toggle-deadline(dl.id); }
+                                        }
+                                    }
+
+                                    Text {
+                                        horizontal-stretch: 1;
+                                        text: dl.title;
+                                        color: dl.done ? Theme.brown-muted : Theme.brown-dark;
+                                        font-family: Theme.font-body;
+                                        font-size: 12px * s;
+                                        font-weight: 600;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+
+                                    // Days-left Yellow / Red / Green badge
+                                    Rectangle {
+                                        width: 74px * s;
+                                        height: 20px * s;
+                                        y: (parent.height - self.height) / 2;
+                                        border-radius: 6px * s;
+                                        background: dl.done ? Theme.green-light
+                                            : (dl.urgency == 2 ? Theme.danger
+                                            : (dl.urgency == 1 ? Theme.yellow : Theme.yellow-soft));
+                                        border-width: max(1px, 1.5px * s);
+                                        border-color: Theme.border;
+
+                                        Text {
+                                            text: dl.done ? "Selesai" : dl.badge;
+                                            color: !dl.done && dl.urgency == 2 ? Theme.cream-paper : Theme.brown-dark;
+                                            font-family: Theme.font-body;
+                                            font-size: 10.5px * s;
+                                            font-weight: 700;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                            width: parent.width;
+                                            height: parent.height;
+                                        }
+                                    }
+
+                                    // Remove ×
+                                    Rectangle {
+                                        width: 20px * s;
+                                        height: 20px * s;
+                                        y: (parent.height - self.height) / 2;
+                                        border-radius: 5px * s;
+                                        background: dl-del.has-hover ? Theme.danger : transparent;
+
+                                        Text {
+                                            text: "×";
+                                            color: dl-del.has-hover ? Theme.cream-paper : Theme.brown-muted;
+                                            font-size: 13px * s;
+                                            font-weight: 700;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                            width: parent.width;
+                                            height: parent.height;
+                                        }
+
+                                        dl-del := TouchArea {
+                                            mouse-cursor: pointer;
+                                            clicked => { root.delete-deadline(dl.id); }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Quick add deadline row
+                    HorizontalLayout {
+                        height: 30px * s;
+                        spacing: 6px * s;
+
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            border-radius: 8px * s;
+                            background: Theme.cream-paper;
+                            border-width: max(1.5px, 1.8px * s);
+                            border-color: Theme.border;
+
+                            Text {
+                                visible: root.new-deadline-title == "";
+                                x: 8px * s;
+                                text: "Tenggat laporan/asesmen...";
+                                color: Theme.brown-muted;
+                                font-family: Theme.font-body;
+                                font-size: 11.5px * s;
+                                vertical-alignment: center;
+                                height: parent.height;
+                            }
+
+                            TextInput {
+                                x: 8px * s;
+                                width: parent.width - 14px * s;
+                                height: parent.height;
+                                text <=> root.new-deadline-title;
+                                color: Theme.brown-dark;
+                                font-family: Theme.font-body;
+                                font-size: 12px * s;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                                single-line: true;
+                                accepted => {
+                                    if (root.new-deadline-title != "") {
+                                        root.add-deadline(root.new-deadline-title, root.new-deadline-date);
+                                        root.new-deadline-title = "";
+                                    }
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            width: 96px * s;
+                            border-radius: 8px * s;
+                            background: Theme.cream-paper;
+                            border-width: max(1.5px, 1.8px * s);
+                            border-color: Theme.border;
+
+                            Text {
+                                visible: root.new-deadline-date == "";
+                                x: 6px * s;
+                                text: "YYYY-MM-DD";
+                                color: Theme.brown-muted;
+                                font-family: Theme.font-body;
+                                font-size: 11px * s;
+                                vertical-alignment: center;
+                                height: parent.height;
+                            }
+
+                            TextInput {
+                                x: 6px * s;
+                                width: parent.width - 10px * s;
+                                height: parent.height;
+                                text <=> root.new-deadline-date;
+                                color: Theme.brown-dark;
+                                font-family: Theme.font-body;
+                                font-size: 11.5px * s;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                                single-line: true;
+                            }
+                        }
+
+                        Rectangle {
+                            width: 30px * s;
+                            border-radius: 8px * s;
+                            background: add-dl-ta.has-hover ? Theme.yellow-deep : Theme.yellow;
+                            border-width: max(1.5px, 2px * s);
+                            border-color: Theme.border;
+
+                            Text {
+                                text: "+";
+                                color: Theme.brown-dark;
+                                font-size: 16px * s;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                                width: parent.width;
+                                height: parent.height;
+                            }
+
+                            add-dl-ta := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    if (root.new-deadline-title != "") {
+                                        root.add-deadline(root.new-deadline-title, root.new-deadline-date);
+                                        root.new-deadline-title = "";
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

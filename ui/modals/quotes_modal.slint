@@ -1,0 +1,301 @@
+import { Theme, PegCard, TactileButton, QuoteRow } from "../theme.slint";
+
+// Modal: Kelola Kutipan Motivasi (Tambah, Edit Inline, Hapus)
+export component QuotesModal inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <bool> open: false;
+    in property <[QuoteRow]> quotes: [];
+
+    in-out property <string> draft-quote: "";
+
+    callback close();
+    callback add-quote(string);
+    callback edit-quote(int, string);
+    callback delete-quote(int);
+
+    visible: root.open;
+    width: 100%;
+    height: 100%;
+    background: #3A241488;
+
+    TouchArea {
+        clicked => { root.close(); }
+    }
+
+    PegCard {
+        s: root.s;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 760px * s;
+        height: 580px * s;
+        fill-color: Theme.cream-paper;
+
+        TouchArea {}
+
+        VerticalLayout {
+            // Soft Green Header
+            Rectangle {
+                height: 54px * s;
+                background: Theme.green;
+
+                Rectangle {
+                    y: parent.height - max(2px, 3px * s);
+                    width: parent.width;
+                    height: max(2px, 3px * s);
+                    background: Theme.border;
+                }
+
+                HorizontalLayout {
+                    padding-left: 20px * s;
+                    padding-right: 16px * s;
+                    alignment: space-between;
+
+                    Text {
+                        text: "KELOLA KUTIPAN MOTIVASI (" + root.quotes.length + ")";
+                        color: Theme.cream-paper;
+                        font-family: Theme.font-display;
+                        font-size: 20px * s;
+                        font-weight: 700;
+                        letter-spacing: 0.8px * s;
+                        vertical-alignment: center;
+                    }
+
+                    TactileButton {
+                        s: root.s;
+                        width: 96px * s;
+                        height: 32px * s;
+                        y: (parent.height - self.height) / 2;
+                        label: "Tutup (Esc)";
+                        bg: Theme.cream-paper;
+                        fg: Theme.brown-dark;
+                        font-sz: 12px * s;
+                        clicked => { root.close(); }
+                    }
+                }
+            }
+
+            // Scrollable Quotes List (Editable inline)
+            Flickable {
+                vertical-stretch: 1;
+                content-height: q-list.preferred-height + 24px * s;
+                interactive: true;
+
+                q-list := VerticalLayout {
+                    x: 18px * s;
+                    y: 12px * s;
+                    width: parent.width - 36px * s;
+                    spacing: 8px * s;
+                    alignment: start;
+
+                    if root.quotes.length == 0 : Rectangle {
+                        height: 98px * s;
+                        border-radius: 12px * s;
+                        background: Theme.green-soft;
+                        border-width: max(1.5px, 2px * s);
+                        border-color: #A4C9A0;
+
+                        VerticalLayout {
+                            padding: 16px * s;
+                            spacing: 6px * s;
+                            alignment: center;
+
+                            Text {
+                                text: "Belum ada kutipan motivasi tersimpan.";
+                                color: Theme.brown-dark;
+                                font-family: Theme.font-body;
+                                font-size: 13.5px * s;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                            }
+
+                            Text {
+                                text: "Tulis kalimat penyemangat favorit Anda di kolom bawah — semua tersimpan otomatis secara lokal.";
+                                color: Theme.brown-muted;
+                                font-family: Theme.font-body;
+                                font-size: 12px * s;
+                                horizontal-alignment: center;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+
+                    for item[idx] in root.quotes : Rectangle {
+                        height: 52px * s;
+                        border-radius: 10px * s;
+                        background: Theme.green-soft;
+                        border-width: max(1.5px, 2px * s);
+                        border-color: Theme.border;
+
+                        HorizontalLayout {
+                            padding-left: 10px * s;
+                            padding-right: 10px * s;
+                            spacing: 10px * s;
+
+                            // Number pill
+                            Rectangle {
+                                width: 28px * s;
+                                height: 28px * s;
+                                y: (parent.height - self.height) / 2;
+                                border-radius: 8px * s;
+                                background: Theme.green;
+                                border-width: max(1px, 1.5px * s);
+                                border-color: Theme.border;
+
+                                Text {
+                                    text: (idx + 1);
+                                    color: Theme.cream-paper;
+                                    font-family: Theme.font-display;
+                                    font-size: 13px * s;
+                                    font-weight: 700;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                    width: parent.width;
+                                    height: parent.height;
+                                }
+                            }
+
+                            // Inline editable TextInput
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                height: 34px * s;
+                                y: (parent.height - self.height) / 2;
+                                border-radius: 8px * s;
+                                background: Theme.cream-paper;
+                                border-width: max(1px, 1.5px * s);
+                                border-color: #B4C8AE;
+
+                                TextInput {
+                                    x: 8px * s;
+                                    width: parent.width - 16px * s;
+                                    height: parent.height;
+                                    text: item.text;
+                                    color: Theme.brown-dark;
+                                    font-family: Theme.font-body;
+                                    font-size: 12.5px * s;
+                                    font-weight: 600;
+                                    vertical-alignment: center;
+                                    single-line: true;
+                                    edited => {
+                                        root.edit-quote(item.id, self.text);
+                                    }
+                                }
+                            }
+
+                            // Delete button ×
+                            Rectangle {
+                                width: 28px * s;
+                                height: 28px * s;
+                                y: (parent.height - self.height) / 2;
+                                border-radius: 7px * s;
+                                background: del-q.has-hover ? Theme.danger : Theme.cream-paper;
+                                border-width: max(1px, 1.5px * s);
+                                border-color: Theme.border;
+
+                                Text {
+                                    text: "×";
+                                    color: del-q.has-hover ? Theme.cream-paper : Theme.brown-dark;
+                                    font-size: 15px * s;
+                                    font-weight: 700;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                    width: parent.width;
+                                    height: parent.height;
+                                }
+
+                                del-q := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.delete-quote(item.id); }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Divider
+            Rectangle {
+                height: max(2px, 2.5px * s);
+                background: Theme.border;
+            }
+
+            // Add New Quote Form
+            Rectangle {
+                height: 98px * s;
+                background: Theme.cream;
+
+                VerticalLayout {
+                    padding: 14px * s;
+                    spacing: 8px * s;
+
+                    Text {
+                        text: "TAMBAH KUTIPAN BARU";
+                        color: Theme.brown-dark;
+                        font-family: Theme.font-display;
+                        font-size: 13px * s;
+                        font-weight: 700;
+                        letter-spacing: 0.6px * s;
+                    }
+
+                    HorizontalLayout {
+                        height: 38px * s;
+                        spacing: 8px * s;
+
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            border-radius: 9px * s;
+                            background: Theme.cream-paper;
+                            border-width: max(1.5px, 2px * s);
+                            border-color: Theme.border;
+
+                            Text {
+                                visible: root.draft-quote == "";
+                                x: 10px * s;
+                                text: "Tulis kutipan semangat baru lalu tekan Enter...";
+                                color: Theme.brown-muted;
+                                font-family: Theme.font-body;
+                                font-size: 12.5px * s;
+                                vertical-alignment: center;
+                                height: parent.height;
+                            }
+
+                            TextInput {
+                                x: 10px * s;
+                                width: parent.width - 18px * s;
+                                height: parent.height;
+                                text <=> root.draft-quote;
+                                color: Theme.brown-dark;
+                                font-family: Theme.font-body;
+                                font-size: 13px * s;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                                single-line: true;
+                                accepted => {
+                                    if (root.draft-quote != "") {
+                                        root.add-quote(root.draft-quote);
+                                        root.draft-quote = "";
+                                    }
+                                }
+                            }
+                        }
+
+                        TactileButton {
+                            s: root.s;
+                            width: 128px * s;
+                            height: 38px * s;
+                            label: "+ Tambah";
+                            bg: Theme.yellow;
+                            fg: Theme.brown-dark;
+                            font-sz: 13px * s;
+                            clicked => {
+                                if (root.draft-quote != "") {
+                                    root.add-quote(root.draft-quote);
+                                    root.draft-quote = "";
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

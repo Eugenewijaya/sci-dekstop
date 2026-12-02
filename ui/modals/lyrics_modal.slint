@@ -1,0 +1,820 @@
+import { Theme, PegCard, TactileButton, LyricRow, PlayIcon, PauseIcon, MusicNoteIcon } from "../theme.slint";
+
+// Modal: Pemutar Media & Lirik Sinkron (780x620 centered)
+export component LyricsModal inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <bool> open: false;
+
+    in property <bool> media-active: false;
+    in property <bool> media-playing: false;
+    in property <string> media-title: "";
+    in property <string> media-artist: "";
+    in property <string> media-source: "";
+    in property <float> media-progress: 0.0;
+    in property <string> media-time-text: "00:00 / 00:00";
+
+    in property <bool> lyrics-loading: false;
+    in property <string> lyrics-status: "";
+    in property <bool> auto-lyrics-online: true;
+    in property <[LyricRow]> lyrics-lines: [];
+
+    in-out property <string> search-title: "";
+    in-out property <string> search-artist: "";
+    in-out property <string> custom-lyrics-text: "";
+
+    property <int> active-tab: 0; // 0 = Tampilan Lirik, 1 = Cari / Edit Lirik Manual
+
+    callback close();
+    callback media-toggle-play();
+    callback media-prev();
+    callback media-next();
+    callback search-lyrics(string, string);
+    callback save-custom-lyrics(string);
+
+    visible: root.open;
+    width: 100%;
+    height: 100%;
+    background: #3A241488;
+
+    TouchArea {
+        clicked => { root.close(); }
+    }
+
+    PegCard {
+        s: root.s;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 780px * s;
+        height: 620px * s;
+        fill-color: Theme.cream-paper;
+
+        TouchArea {}
+
+        VerticalLayout {
+            // 1. Header Band
+            Rectangle {
+                height: 54px * s;
+                background: Theme.blue;
+
+                Rectangle {
+                    y: parent.height - max(2px, 3px * s);
+                    width: parent.width;
+                    height: max(2px, 3px * s);
+                    background: Theme.border;
+                }
+
+                HorizontalLayout {
+                    padding-left: 18px * s;
+                    padding-right: 16px * s;
+                    spacing: 10px * s;
+                    alignment: space-between;
+
+                    HorizontalLayout {
+                        spacing: 10px * s;
+                        alignment: start;
+
+                        MusicNoteIcon {
+                            s: root.s * 1.25;
+                            fill-color: Theme.yellow;
+                            stroke-color: Theme.border;
+                            y: (parent.height - self.height) / 2;
+                        }
+
+                        Text {
+                            text: "PEMUTAR MEDIA & LIRIK SINKRON";
+                            color: Theme.brown-dark;
+                            font-family: Theme.font-display;
+                            font-size: 20px * s;
+                            font-weight: 700;
+                            letter-spacing: 0.8px * s;
+                            vertical-alignment: center;
+                        }
+
+                        // Status Badge (LRCLIB Sinkron / Cache Lokal / Manual / Offline)
+                        Rectangle {
+                            width: max(92px * s, badge-txt.preferred-width + 18px * s);
+                            height: 24px * s;
+                            y: (parent.height - self.height) / 2;
+                            border-radius: 12px * s;
+                            background: root.lyrics-status == "Manual" ? Theme.yellow-soft
+                                : (root.lyrics-status == "Offline" || !root.auto-lyrics-online ? Theme.cream-deep : Theme.green-soft);
+                            border-width: max(1.2px, 1.8px * s);
+                            border-color: Theme.border;
+
+                            badge-txt := Text {
+                                x: 9px * s;
+                                width: parent.width - 18px * s;
+                                height: parent.height;
+                                text: root.lyrics-status != "" ? root.lyrics-status
+                                    : (root.auto-lyrics-online ? "LRCLIB Siap" : "Cache Lokal");
+                                color: Theme.brown-dark;
+                                font-family: Theme.font-body;
+                                font-size: 11px * s;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    TactileButton {
+                        s: root.s;
+                        width: 96px * s;
+                        height: 32px * s;
+                        y: (parent.height - self.height) / 2;
+                        label: "Tutup (Esc)";
+                        bg: Theme.yellow;
+                        fg: Theme.brown-dark;
+                        font-sz: 12px * s;
+                        clicked => { root.close(); }
+                    }
+                }
+            }
+
+            // 2. Now Playing Track + Transport Controls Strip
+            Rectangle {
+                height: 76px * s;
+                background: Theme.cream;
+
+                Rectangle {
+                    y: parent.height - max(1.5px, 2px * s);
+                    width: parent.width;
+                    height: max(1.5px, 2px * s);
+                    background: Theme.border;
+                }
+
+                VerticalLayout {
+                    padding-top: 9px * s;
+                    padding-bottom: 8px * s;
+                    padding-left: 18px * s;
+                    padding-right: 18px * s;
+                    spacing: 6px * s;
+
+                    HorizontalLayout {
+                        height: 36px * s;
+                        spacing: 12px * s;
+                        alignment: space-between;
+
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            spacing: 1px * s;
+
+                            HorizontalLayout {
+                                spacing: 8px * s;
+                                alignment: start;
+
+                                Text {
+                                    text: root.media-active && root.media-title != ""
+                                        ? root.media-title
+                                        : "Belum ada lagu aktif";
+                                    color: Theme.brown-dark;
+                                    font-family: Theme.font-body;
+                                    font-size: 14.5px * s;
+                                    font-weight: 700;
+                                    overflow: elide;
+                                    vertical-alignment: center;
+                                }
+
+                                if root.media-active && root.media-source != "" : Rectangle {
+                                    width: min(110px * s, m-src.preferred-width + 14px * s);
+                                    height: 20px * s;
+                                    y: (parent.height - self.height) / 2;
+                                    border-radius: 10px * s;
+                                    background: Theme.blue-soft;
+                                    border-width: max(1px, 1.5px * s);
+                                    border-color: Theme.border;
+
+                                    m-src := Text {
+                                        x: 7px * s;
+                                        width: parent.width - 14px * s;
+                                        height: parent.height;
+                                        text: root.media-source;
+                                        color: Theme.brown-dark;
+                                        font-family: Theme.font-body;
+                                        font-size: 10px * s;
+                                        font-weight: 700;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                }
+                            }
+
+                            Text {
+                                text: root.media-active
+                                    ? (root.media-artist != "" ? root.media-artist : "Artis tidak diketahui")
+                                    : "Putar musik di Spotify, YouTube, atau pemutar lokal untuk sinkronisasi otomatis.";
+                                color: Theme.brown-muted;
+                                font-family: Theme.font-body;
+                                font-size: 11.5px * s;
+                                font-weight: 600;
+                                overflow: elide;
+                            }
+                        }
+
+                        // Tactile Transport Buttons: ‹‹ | Play/Pause | ››
+                        HorizontalLayout {
+                            spacing: 6px * s;
+                            alignment: end;
+
+                            TactileButton {
+                                s: root.s;
+                                width: 38px * s;
+                                height: 34px * s;
+                                y: (parent.height - self.height) / 2;
+                                label: "‹‹";
+                                bg: Theme.cream-paper;
+                                fg: Theme.brown-dark;
+                                font-sz: 14px * s;
+                                clicked => { root.media-prev(); }
+                            }
+
+                            // Vector Play / Pause Tactile Button
+                            Rectangle {
+                                width: 46px * s;
+                                height: 34px * s;
+                                y: (parent.height - self.height) / 2;
+                                background: transparent;
+
+                                Rectangle {
+                                    x: 0px;
+                                    y: m-play-ta.pressed ? 1px * s : 3px * s;
+                                    width: parent.width;
+                                    height: parent.height - 3px * s;
+                                    border-radius: 10px * s;
+                                    background: Theme.border;
+                                }
+
+                                Rectangle {
+                                    x: 0px;
+                                    y: m-play-ta.pressed ? 2px * s : 0px;
+                                    width: parent.width;
+                                    height: parent.height - 3px * s;
+                                    border-radius: 10px * s;
+                                    background: root.media-playing
+                                        ? (m-play-ta.has-hover ? Theme.yellow-deep : Theme.yellow)
+                                        : (m-play-ta.has-hover ? Theme.yellow-soft : Theme.cream-paper);
+                                    border-width: max(1.5px, 2.5px * s);
+                                    border-color: Theme.border;
+
+                                    if root.media-playing : PauseIcon {
+                                        s: root.s * 1.15;
+                                        fill-color: Theme.brown-dark;
+                                        x: (parent.width - self.width) / 2;
+                                        y: (parent.height - self.height) / 2;
+                                    }
+
+                                    if !root.media-playing : PlayIcon {
+                                        s: root.s * 1.15;
+                                        fill-color: Theme.brown-dark;
+                                        x: (parent.width - self.width) / 2;
+                                        y: (parent.height - self.height) / 2;
+                                    }
+                                }
+
+                                m-play-ta := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.media-toggle-play(); }
+                                }
+                            }
+
+                            TactileButton {
+                                s: root.s;
+                                width: 38px * s;
+                                height: 34px * s;
+                                y: (parent.height - self.height) / 2;
+                                label: "››";
+                                bg: Theme.cream-paper;
+                                fg: Theme.brown-dark;
+                                font-sz: 14px * s;
+                                clicked => { root.media-next(); }
+                            }
+                        }
+                    }
+
+                    // Progress Bar + VT323 Time
+                    HorizontalLayout {
+                        height: 16px * s;
+                        spacing: 10px * s;
+
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            height: 8px * s;
+                            y: (parent.height - self.height) / 2;
+                            border-radius: 4px * s;
+                            background: Theme.cream-deep;
+                            border-width: max(1.2px, 1.5px * s);
+                            border-color: Theme.border;
+                            clip: true;
+
+                            Rectangle {
+                                x: 0px;
+                                y: 0px;
+                                height: parent.height;
+                                width: parent.width * clamp(root.media-progress, 0.0, 1.0);
+                                background: Theme.green;
+                            }
+                        }
+
+                        Text {
+                            text: root.media-time-text;
+                            color: Theme.brown-dark;
+                            font-family: Theme.font-lcd;
+                            font-size: 16px * s;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+
+            // 3. Two-Tab Toggle Strip
+            Rectangle {
+                height: 48px * s;
+                background: Theme.cream-deep;
+
+                Rectangle {
+                    y: parent.height - max(1.5px, 2px * s);
+                    width: parent.width;
+                    height: max(1.5px, 2px * s);
+                    background: Theme.border;
+                }
+
+                HorizontalLayout {
+                    padding: 7px * s;
+                    padding-left: 18px * s;
+                    padding-right: 18px * s;
+                    spacing: 10px * s;
+
+                    for tab-lbl[tidx] in [
+                        "Tampilan Lirik",
+                        "Cari / Edit Lirik Manual",
+                    ] : Rectangle {
+                        horizontal-stretch: 1;
+                        border-radius: 10px * s;
+                        background: root.active-tab == tidx ? Theme.yellow
+                            : (t-ta.has-hover ? Theme.cream-paper : Theme.cream);
+                        border-width: root.active-tab == tidx ? max(2px, 2.5px * s) : max(1.5px, 2px * s);
+                        border-color: Theme.border;
+
+                        Text {
+                            text: tidx == 0 && root.lyrics-lines.length > 0
+                                ? tab-lbl + " (" + root.lyrics-lines.length + ")"
+                                : tab-lbl;
+                            color: Theme.brown-dark;
+                            font-family: Theme.font-display;
+                            font-size: 14px * s;
+                            font-weight: 700;
+                            letter-spacing: 0.5px * s;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            width: parent.width;
+                            height: parent.height;
+                        }
+
+                        t-ta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.active-tab = tidx; }
+                        }
+                    }
+                }
+            }
+
+            // 4. Tab 0: Full Scrollable Lyrics View
+            if root.active-tab == 0 : Flickable {
+                vertical-stretch: 1;
+                content-height: lyrics-list.preferred-height + 28px * s;
+                interactive: true;
+
+                lyrics-list := VerticalLayout {
+                    x: 20px * s;
+                    y: 14px * s;
+                    width: parent.width - 40px * s;
+                    spacing: 6px * s;
+                    alignment: start;
+
+                    if root.lyrics-loading : Rectangle {
+                        height: 112px * s;
+                        border-radius: 14px * s;
+                        background: Theme.cream;
+                        border-width: max(1.5px, 2px * s);
+                        border-color: Theme.border;
+
+                        VerticalLayout {
+                            padding: 18px * s;
+                            spacing: 6px * s;
+                            alignment: center;
+
+                            Text {
+                                text: "Mencari lirik otomatis...";
+                                color: Theme.brown-dark;
+                                font-family: Theme.font-display;
+                                font-size: 17px * s;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                            }
+
+                            Text {
+                                text: "Memeriksa cache lokal & LRCLIB untuk lagu yang sedang diputar.";
+                                color: Theme.brown-muted;
+                                font-family: Theme.font-body;
+                                font-size: 12px * s;
+                                horizontal-alignment: center;
+                            }
+                        }
+                    }
+
+                    if !root.lyrics-loading && root.lyrics-lines.length == 0 : Rectangle {
+                        height: 162px * s;
+                        border-radius: 14px * s;
+                        background: Theme.cream;
+                        border-width: max(1.5px, 2px * s);
+                        border-color: #D8CCB8;
+
+                        VerticalLayout {
+                            padding: 18px * s;
+                            spacing: 8px * s;
+                            alignment: center;
+
+                            HorizontalLayout {
+                                alignment: center;
+                                MusicNoteIcon {
+                                    s: root.s * 1.4;
+                                    fill-color: Theme.yellow;
+                                    stroke-color: Theme.border;
+                                }
+                            }
+
+                            Text {
+                                text: root.media-active
+                                    ? "Lirik belum ditemukan untuk lagu ini."
+                                    : "Belum ada lirik yang ditampilkan.";
+                                color: Theme.brown-dark;
+                                font-family: Theme.font-body;
+                                font-size: 14px * s;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                            }
+
+                            Text {
+                                text: root.media-active
+                                    ? "Gunakan tab 'Cari / Edit Lirik Manual' untuk mencari judul lain atau menempel lirik LRC/teks sendiri."
+                                    : "Putar lagu di Spotify, YouTube, atau pemutar musik — lirik akan muncul dan tersinkronisasi otomatis.";
+                                color: Theme.brown-muted;
+                                font-family: Theme.font-body;
+                                font-size: 12px * s;
+                                horizontal-alignment: center;
+                                wrap: word-wrap;
+                            }
+
+                            HorizontalLayout {
+                                alignment: center;
+
+                                TactileButton {
+                                    s: root.s;
+                                    width: 214px * s;
+                                    height: 34px * s;
+                                    label: "Cari / Edit Lirik Manual ›";
+                                    bg: Theme.yellow;
+                                    fg: Theme.brown-dark;
+                                    font-sz: 12px * s;
+                                    clicked => { root.active-tab = 1; }
+                                }
+                            }
+                        }
+                    }
+
+                    for row in root.lyrics-lines : Rectangle {
+                        min-height: 38px * s;
+                        border-radius: 10px * s;
+                        background: row.is-active ? Theme.yellow : Theme.cream;
+                        border-width: row.is-active ? max(2px, 2.5px * s) : max(1px, 1.2px * s);
+                        border-color: row.is-active ? Theme.border : #DFD4C0;
+
+                        HorizontalLayout {
+                            padding-top: 7px * s;
+                            padding-bottom: 7px * s;
+                            padding-left: 12px * s;
+                            padding-right: 14px * s;
+                            spacing: 12px * s;
+
+                            if row.time-label != "" : Rectangle {
+                                width: 54px * s;
+                                height: 22px * s;
+                                y: (parent.height - self.height) / 2;
+                                border-radius: 6px * s;
+                                background: row.is-active ? Theme.cream-paper : Theme.cream-deep;
+                                border-width: max(1px, 1.2px * s);
+                                border-color: row.is-active ? Theme.border : #CFC3AE;
+
+                                Text {
+                                    text: row.time-label;
+                                    color: Theme.brown-dark;
+                                    font-family: Theme.font-lcd;
+                                    font-size: 15px * s;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                    width: parent.width;
+                                    height: parent.height;
+                                }
+                            }
+
+                            Text {
+                                horizontal-stretch: 1;
+                                text: row.text;
+                                color: row.is-active ? Theme.brown-dark : Theme.brown-muted;
+                                font-family: Theme.font-body;
+                                font-size: row.is-active ? 14.5px * s : 13px * s;
+                                font-weight: row.is-active ? 700 : 500;
+                                vertical-alignment: center;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 5. Tab 1: Search & Custom LRC / Plain Text Lyrics Editor
+            if root.active-tab == 1 : VerticalLayout {
+                vertical-stretch: 1;
+                padding: 16px * s;
+                spacing: 12px * s;
+
+                // Card A: Manual Search by Title + Artist
+                Rectangle {
+                    border-radius: 12px * s;
+                    background: Theme.cream;
+                    border-width: max(1.5px, 2px * s);
+                    border-color: Theme.border;
+
+                    VerticalLayout {
+                        padding: 12px * s;
+                        spacing: 8px * s;
+
+                        HorizontalLayout {
+                            alignment: space-between;
+                            height: 24px * s;
+
+                            Text {
+                                text: "CARI LIRIK BERDASARKAN JUDUL & ARTIS";
+                                color: Theme.brown-dark;
+                                font-family: Theme.font-display;
+                                font-size: 13.5px * s;
+                                font-weight: 700;
+                                letter-spacing: 0.6px * s;
+                                vertical-alignment: center;
+                            }
+
+                            if root.media-active && root.media-title != "" : TactileButton {
+                                s: root.s;
+                                width: 138px * s;
+                                height: 24px * s;
+                                label: "Isi dari Lagu Aktif";
+                                bg: Theme.blue-soft;
+                                fg: Theme.brown-dark;
+                                font-sz: 10.5px * s;
+                                radius: 7px * s;
+                                clicked => {
+                                    root.search-title = root.media-title;
+                                    root.search-artist = root.media-artist;
+                                }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            height: 36px * s;
+                            spacing: 8px * s;
+
+                            // Title Input
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                border-radius: 8px * s;
+                                background: Theme.cream-paper;
+                                border-width: max(1.5px, 2px * s);
+                                border-color: Theme.border;
+
+                                Text {
+                                    visible: root.search-title == "";
+                                    x: 10px * s;
+                                    text: "Judul lagu (misal: Laskar Pelangi)...";
+                                    color: Theme.brown-muted;
+                                    font-family: Theme.font-body;
+                                    font-size: 12px * s;
+                                    vertical-alignment: center;
+                                    height: parent.height;
+                                }
+
+                                TextInput {
+                                    x: 10px * s;
+                                    width: parent.width - 18px * s;
+                                    height: parent.height;
+                                    text <=> root.search-title;
+                                    color: Theme.brown-dark;
+                                    font-family: Theme.font-body;
+                                    font-size: 12.5px * s;
+                                    font-weight: 600;
+                                    vertical-alignment: center;
+                                    single-line: true;
+                                    accepted => {
+                                        root.search-lyrics(
+                                            root.search-title != "" ? root.search-title : root.media-title,
+                                            root.search-artist != "" ? root.search-artist : root.media-artist
+                                        );
+                                        root.active-tab = 0;
+                                    }
+                                }
+                            }
+
+                            // Artist Input
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                border-radius: 8px * s;
+                                background: Theme.cream-paper;
+                                border-width: max(1.5px, 2px * s);
+                                border-color: Theme.border;
+
+                                Text {
+                                    visible: root.search-artist == "";
+                                    x: 10px * s;
+                                    text: "Nama artis / penyanyi (opsional)...";
+                                    color: Theme.brown-muted;
+                                    font-family: Theme.font-body;
+                                    font-size: 12px * s;
+                                    vertical-alignment: center;
+                                    height: parent.height;
+                                }
+
+                                TextInput {
+                                    x: 10px * s;
+                                    width: parent.width - 18px * s;
+                                    height: parent.height;
+                                    text <=> root.search-artist;
+                                    color: Theme.brown-dark;
+                                    font-family: Theme.font-body;
+                                    font-size: 12.5px * s;
+                                    font-weight: 600;
+                                    vertical-alignment: center;
+                                    single-line: true;
+                                    accepted => {
+                                        root.search-lyrics(
+                                            root.search-title != "" ? root.search-title : root.media-title,
+                                            root.search-artist != "" ? root.search-artist : root.media-artist
+                                        );
+                                        root.active-tab = 0;
+                                    }
+                                }
+                            }
+
+                            TactileButton {
+                                s: root.s;
+                                width: 112px * s;
+                                height: 36px * s;
+                                label: "Cari Lirik";
+                                bg: Theme.yellow;
+                                fg: Theme.brown-dark;
+                                font-sz: 12.5px * s;
+                                enabled: root.search-title != "" || root.media-title != "";
+                                clicked => {
+                                    root.search-lyrics(
+                                        root.search-title != "" ? root.search-title : root.media-title,
+                                        root.search-artist != "" ? root.search-artist : root.media-artist
+                                    );
+                                    root.active-tab = 0;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Card B: Paste / Edit Custom LRC or Plain Lyrics
+                Rectangle {
+                    vertical-stretch: 1;
+                    border-radius: 12px * s;
+                    background: Theme.cream;
+                    border-width: max(1.5px, 2px * s);
+                    border-color: Theme.border;
+
+                    VerticalLayout {
+                        padding: 12px * s;
+                        spacing: 8px * s;
+
+                        HorizontalLayout {
+                            alignment: space-between;
+
+                            Text {
+                                text: "TEMPEL / EDIT LIRIK MANUAL (LRC ATAU TEKS BIASA)";
+                                color: Theme.brown-dark;
+                                font-family: Theme.font-display;
+                                font-size: 13.5px * s;
+                                font-weight: 700;
+                                letter-spacing: 0.6px * s;
+                                vertical-alignment: center;
+                            }
+
+                            Text {
+                                text: "Format: [00:15.00] Baris lirik sinkron";
+                                color: Theme.brown-muted;
+                                font-family: Theme.font-body;
+                                font-size: 11px * s;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        // Scrollable Multi-line Editor Box
+                        Rectangle {
+                            vertical-stretch: 1;
+                            border-radius: 10px * s;
+                            background: Theme.cream-paper;
+                            border-width: max(1.5px, 2px * s);
+                            border-color: Theme.border;
+                            clip: true;
+
+                            edit-flick := Flickable {
+                                width: parent.width;
+                                height: parent.height;
+                                content-height: max(self.height, edit-box.preferred-height);
+                                interactive: true;
+
+                                Text {
+                                    visible: root.custom-lyrics-text == "";
+                                    x: 12px * s;
+                                    y: 10px * s;
+                                    width: parent.width - 24px * s;
+                                    text: "Tempel lirik format LRC (contoh: [00:12.50] Baris pertama...) atau lirik teks biasa per baris di sini, lalu klik Simpan Lirik Lokal.";
+                                    color: Theme.brown-muted;
+                                    font-family: Theme.font-body;
+                                    font-size: 12px * s;
+                                    wrap: word-wrap;
+                                }
+
+                                edit-box := VerticalLayout {
+                                    width: parent.width;
+                                    padding: 10px * s;
+                                    padding-left: 12px * s;
+                                    padding-right: 12px * s;
+                                    alignment: start;
+
+                                    TextInput {
+                                        min-height: edit-flick.height - 20px * s;
+                                        text <=> root.custom-lyrics-text;
+                                        color: Theme.brown-dark;
+                                        font-family: Theme.font-body;
+                                        font-size: 12.5px * s;
+                                        font-weight: 500;
+                                        single-line: false;
+                                        wrap: word-wrap;
+                                    }
+                                }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            height: 36px * s;
+                            spacing: 10px * s;
+                            alignment: space-between;
+
+                            Text {
+                                horizontal-stretch: 1;
+                                text: "Disimpan lokal di cache perangkat — aktif otomatis saat lagu ini diputar kembali.";
+                                color: Theme.brown-muted;
+                                font-family: Theme.font-body;
+                                font-size: 11px * s;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                                overflow: elide;
+                            }
+
+                            TactileButton {
+                                s: root.s;
+                                width: 92px * s;
+                                height: 36px * s;
+                                label: "Bersihkan";
+                                bg: Theme.cream-paper;
+                                fg: Theme.brown-dark;
+                                font-sz: 12px * s;
+                                enabled: root.custom-lyrics-text != "";
+                                clicked => { root.custom-lyrics-text = ""; }
+                            }
+
+                            TactileButton {
+                                s: root.s;
+                                width: 172px * s;
+                                height: 36px * s;
+                                label: "Simpan Lirik Lokal";
+                                bg: Theme.green;
+                                fg: Theme.cream-paper;
+                                font-sz: 12.5px * s;
+                                enabled: root.custom-lyrics-text != "";
+                                clicked => {
+                                    root.save-custom-lyrics(root.custom-lyrics-text);
+                                    root.active-tab = 0;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

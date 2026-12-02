@@ -1,0 +1,172 @@
+import { Theme, PegCard } from "../theme.slint";
+
+// Widget 8: Kutipan Motivasi (935, 612, 162x252) — Soft Green card, click-to-next + Edit pill button
+export component QuoteCardWidget inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <string> quote-text: "";
+    in property <int> quote-num: 0;
+    in property <int> quote-total: 0;
+
+    callback next-quote();
+    callback open-quotes-modal();
+
+    property <bool> is-empty: root.quote-total <= 0 || root.quote-text == "";
+
+    width: 162px * s;
+    height: 252px * s;
+    background: transparent;
+
+    PegCard {
+        s: root.s;
+        width: parent.width;
+        height: parent.height - 4px * s;
+        fill-color: body-ta.has-hover ? #CFE8CB : Theme.green-soft;
+
+        VerticalLayout {
+            padding: 11px * s;
+            spacing: 6px * s;
+
+            // Header badge + Edit pill button
+            HorizontalLayout {
+                height: 22px * s;
+                alignment: space-between;
+                spacing: 4px * s;
+
+                Rectangle {
+                    width: 78px * s;
+                    height: 20px * s;
+                    y: 1px * s;
+                    border-radius: 10px * s;
+                    background: Theme.green;
+                    border-width: max(1px, 1.5px * s);
+                    border-color: Theme.border;
+
+                    Text {
+                        text: root.is-empty ? "KUTIPAN" : ("KUTIPAN " + root.quote-num + "/" + root.quote-total);
+                        color: Theme.cream-paper;
+                        font-family: Theme.font-display;
+                        font-size: 9.5px * s;
+                        font-weight: 700;
+                        letter-spacing: 0.4px * s;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        width: parent.width;
+                        height: parent.height;
+                    }
+                }
+
+                // Edit Pill Button
+                Rectangle {
+                    width: 48px * s;
+                    height: 20px * s;
+                    y: 1px * s;
+                    border-radius: 10px * s;
+                    background: edit-ta.has-hover ? Theme.yellow-deep : Theme.yellow;
+                    border-width: max(1px, 1.5px * s);
+                    border-color: Theme.border;
+
+                    Text {
+                        text: "Edit";
+                        color: Theme.brown-dark;
+                        font-family: Theme.font-body;
+                        font-size: 10.5px * s;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        width: parent.width;
+                        height: parent.height;
+                    }
+
+                    edit-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.open-quotes-modal(); }
+                    }
+                }
+            }
+
+            // Clickable Quote Body (next quote if non-empty, or open modal if empty)
+            Rectangle {
+                vertical-stretch: 1;
+                background: transparent;
+
+                if root.is-empty : Rectangle {
+                    width: parent.width;
+                    height: parent.height;
+                    border-radius: 10px * s;
+                    background: #FFFDF7AA;
+                    border-width: max(1px, 1.5px * s);
+                    border-color: #B4D2B0;
+
+                    VerticalLayout {
+                        padding: 10px * s;
+                        spacing: 6px * s;
+                        alignment: center;
+
+                        Text {
+                            text: "“...”";
+                            color: Theme.green;
+                            font-family: Theme.font-display;
+                            font-size: 22px * s;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                        }
+
+                        Text {
+                            text: "Belum ada kutipan motivasi — klik Edit untuk menambah";
+                            color: Theme.brown-muted;
+                            font-family: Theme.font-body;
+                            font-size: 11px * s;
+                            font-weight: 600;
+                            horizontal-alignment: center;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+
+                if !root.is-empty : VerticalLayout {
+                    spacing: 4px * s;
+
+                    Text {
+                        text: "“";
+                        color: Theme.green;
+                        font-family: Theme.font-display;
+                        font-size: 28px * s;
+                        font-weight: 700;
+                        height: 20px * s;
+                    }
+
+                    Text {
+                        vertical-stretch: 1;
+                        text: root.quote-text;
+                        color: Theme.brown-dark;
+                        font-family: Theme.font-display;
+                        font-size: 13px * s;
+                        font-weight: 600;
+                        wrap: word-wrap;
+                        vertical-alignment: center;
+                    }
+
+                    Text {
+                        text: "Klik kutipan berikutnya ›";
+                        color: Theme.green;
+                        font-family: Theme.font-body;
+                        font-size: 10px * s;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                    }
+                }
+
+                body-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        if (root.is-empty) {
+                            root.open-quotes-modal();
+                        } else {
+                            root.next-quote();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

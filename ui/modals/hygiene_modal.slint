@@ -1,0 +1,376 @@
+import { Theme, PegCard, TactileButton, CareItemData } from "../theme.slint";
+
+// Modal 2: Perawatan Alat Terapi & Ruang (Checklist + Selesai + SOP Footer)
+export component HygieneModal inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <bool> open: false;
+    in property <[CareItemData]> items: [];
+
+    in-out property <string> draft-name: "";
+    in-out property <string> draft-cycle: "7";
+
+    callback close();
+    callback mark-done(int);
+    callback add-care-item(string, int);
+    callback delete-care-item(int);
+
+    visible: root.open;
+    width: 100%;
+    height: 100%;
+    background: #3A241488;
+
+    TouchArea {
+        clicked => { root.close(); }
+    }
+
+    PegCard {
+        s: root.s;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 820px * s;
+        height: 640px * s;
+        fill-color: Theme.cream-paper;
+
+        TouchArea {}
+
+        VerticalLayout {
+            // Light Blue Header
+            Rectangle {
+                height: 54px * s;
+                background: Theme.blue;
+
+                Rectangle {
+                    y: parent.height - max(2px, 3px * s);
+                    width: parent.width;
+                    height: max(2px, 3px * s);
+                    background: Theme.border;
+                }
+
+                HorizontalLayout {
+                    padding-left: 20px * s;
+                    padding-right: 16px * s;
+                    alignment: space-between;
+
+                    Text {
+                        text: "PERAWATAN ALAT TERAPI & FASILITAS CENTER";
+                        color: Theme.brown-dark;
+                        font-family: Theme.font-display;
+                        font-size: 20px * s;
+                        font-weight: 700;
+                        letter-spacing: 0.8px * s;
+                        vertical-alignment: center;
+                    }
+
+                    TactileButton {
+                        s: root.s;
+                        width: 96px * s;
+                        height: 32px * s;
+                        y: (parent.height - self.height) / 2;
+                        label: "Tutup (Esc)";
+                        bg: Theme.cream-paper;
+                        fg: Theme.brown-dark;
+                        font-sz: 12px * s;
+                        clicked => { root.close(); }
+                    }
+                }
+            }
+
+            // Legend Row
+            HorizontalLayout {
+                padding-left: 18px * s;
+                padding-right: 18px * s;
+                padding-top: 10px * s;
+                padding-bottom: 6px * s;
+                spacing: 16px * s;
+                height: 34px * s;
+
+                HorizontalLayout {
+                    spacing: 6px * s;
+                    Rectangle { width: 10px * s; height: 10px * s; y: 4px * s; border-radius: 5px * s; background: Theme.danger; border-width: 1px; border-color: Theme.border; }
+                    Text { text: "Lewat jadwal"; color: Theme.brown-dark; font-family: Theme.font-body; font-size: 12px * s; font-weight: 600; }
+                }
+                HorizontalLayout {
+                    spacing: 6px * s;
+                    Rectangle { width: 10px * s; height: 10px * s; y: 4px * s; border-radius: 5px * s; background: Theme.yellow-deep; border-width: 1px; border-color: Theme.border; }
+                    Text { text: "Jadwal hari ini / besok"; color: Theme.brown-dark; font-family: Theme.font-body; font-size: 12px * s; font-weight: 600; }
+                }
+                HorizontalLayout {
+                    spacing: 6px * s;
+                    Rectangle { width: 10px * s; height: 10px * s; y: 4px * s; border-radius: 5px * s; background: Theme.green; border-width: 1px; border-color: Theme.border; }
+                    Text { text: "Masih aman"; color: Theme.brown-dark; font-family: Theme.font-body; font-size: 12px * s; font-weight: 600; }
+                }
+            }
+
+            // Scrollable Checklist
+            Flickable {
+                vertical-stretch: 1;
+                content-height: care-modal-list.preferred-height + 16px * s;
+                interactive: true;
+
+                care-modal-list := VerticalLayout {
+                    x: 16px * s;
+                    y: 4px * s;
+                    width: parent.width - 32px * s;
+                    alignment: start;
+                    spacing: 8px * s;
+
+                    if root.items.length == 0 : Rectangle {
+                        height: 82px * s;
+                        border-radius: 12px * s;
+                        background: Theme.cream;
+                        border-width: max(1.5px, 2px * s);
+                        border-color: #D8CCB8;
+
+                        VerticalLayout {
+                            padding: 14px * s;
+                            spacing: 4px * s;
+                            alignment: center;
+
+                            Text {
+                                text: "Belum ada jadwal perawatan alat atau ruang terapi.";
+                                color: Theme.brown-dark;
+                                font-family: Theme.font-body;
+                                font-size: 13px * s;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                            }
+
+                            Text {
+                                text: "Tambahkan item sanitasi baru beserta siklus harinya di formulir bawah.";
+                                color: Theme.brown-muted;
+                                font-family: Theme.font-body;
+                                font-size: 11.5px * s;
+                                horizontal-alignment: center;
+                            }
+                        }
+                    }
+
+                    for item in root.items : Rectangle {
+                        height: 52px * s;
+                        border-radius: 10px * s;
+                        background: item.urgency == 0 ? Theme.danger-soft
+                            : (item.urgency == 1 ? Theme.yellow-soft : Theme.green-soft);
+                        border-width: max(1.5px, 2px * s);
+                        border-color: Theme.border;
+
+                        HorizontalLayout {
+                            padding-left: 12px * s;
+                            padding-right: 10px * s;
+                            spacing: 10px * s;
+
+                            Rectangle {
+                                width: 12px * s;
+                                height: 12px * s;
+                                y: (parent.height - self.height) / 2;
+                                border-radius: 6px * s;
+                                background: item.urgency == 0 ? Theme.danger
+                                    : (item.urgency == 1 ? Theme.yellow-deep : Theme.green);
+                                border-width: max(1px, 1.5px * s);
+                                border-color: Theme.border;
+                            }
+
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                alignment: center;
+                                spacing: 2px * s;
+
+                                Text {
+                                    text: item.name;
+                                    color: Theme.brown-dark;
+                                    font-family: Theme.font-body;
+                                    font-size: 13.5px * s;
+                                    font-weight: 700;
+                                    overflow: elide;
+                                }
+
+                                Text {
+                                    text: "Siklus: Setiap " + item.cycle-days + " hari  •  Terakhir: " + item.last-done;
+                                    color: Theme.brown-muted;
+                                    font-family: Theme.font-body;
+                                    font-size: 11px * s;
+                                    font-weight: 600;
+                                }
+                            }
+
+                            // Countdown pill (VT323)
+                            Rectangle {
+                                width: 82px * s;
+                                height: 28px * s;
+                                y: (parent.height - self.height) / 2;
+                                border-radius: 7px * s;
+                                background: Theme.cream-paper;
+                                border-width: max(1.5px, 2px * s);
+                                border-color: Theme.border;
+
+                                Text {
+                                    text: item.status-text;
+                                    color: item.urgency == 0 ? Theme.danger : Theme.brown-dark;
+                                    font-family: Theme.font-lcd;
+                                    font-size: 19px * s;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                    width: parent.width;
+                                    height: parent.height;
+                                }
+                            }
+
+                            // Selesai Button
+                            TactileButton {
+                                s: root.s;
+                                width: 96px * s;
+                                height: 34px * s;
+                                y: (parent.height - self.height) / 2;
+                                label: "Selesai";
+                                bg: Theme.green;
+                                fg: Theme.cream-paper;
+                                font-sz: 12px * s;
+                                clicked => { root.mark-done(item.id); }
+                            }
+
+                            // Delete item ×
+                            Rectangle {
+                                width: 26px * s;
+                                height: 26px * s;
+                                y: (parent.height - self.height) / 2;
+                                border-radius: 6px * s;
+                                background: rm-care.has-hover ? Theme.danger : Theme.cream-paper;
+                                border-width: max(1px, 1.5px * s);
+                                border-color: Theme.border;
+
+                                Text {
+                                    text: "×";
+                                    color: rm-care.has-hover ? Theme.cream-paper : Theme.brown-dark;
+                                    font-size: 15px * s;
+                                    font-weight: 700;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                    width: parent.width;
+                                    height: parent.height;
+                                }
+
+                                rm-care := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.delete-care-item(item.id); }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Add Item + Mandatory SOP Footer
+            Rectangle {
+                height: 102px * s;
+                background: Theme.cream;
+
+                Rectangle {
+                    y: 0px;
+                    width: parent.width;
+                    height: max(2px, 2.5px * s);
+                    background: Theme.border;
+                }
+
+                VerticalLayout {
+                    padding: 12px * s;
+                    spacing: 8px * s;
+
+                    HorizontalLayout {
+                        height: 36px * s;
+                        spacing: 8px * s;
+
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            border-radius: 8px * s;
+                            background: Theme.cream-paper;
+                            border-width: max(1.5px, 2px * s);
+                            border-color: Theme.border;
+
+                            Text {
+                                visible: root.draft-name == "";
+                                x: 10px * s;
+                                text: "Tambah item sanitasi / perawatan ruang...";
+                                color: Theme.brown-muted;
+                                font-family: Theme.font-body;
+                                font-size: 12px * s;
+                                vertical-alignment: center;
+                                height: parent.height;
+                            }
+
+                            TextInput {
+                                x: 10px * s;
+                                width: parent.width - 16px * s;
+                                height: parent.height;
+                                text <=> root.draft-name;
+                                color: Theme.brown-dark;
+                                font-family: Theme.font-body;
+                                font-size: 12.5px * s;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                                single-line: true;
+                            }
+                        }
+
+                        Text {
+                            text: "Siklus (hari):";
+                            color: Theme.brown-dark;
+                            font-family: Theme.font-body;
+                            font-size: 12px * s;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                        }
+
+                        Rectangle {
+                            width: 58px * s;
+                            border-radius: 8px * s;
+                            background: Theme.cream-paper;
+                            border-width: max(1.5px, 2px * s);
+                            border-color: Theme.border;
+
+                            TextInput {
+                                x: 6px * s;
+                                width: parent.width - 12px * s;
+                                height: parent.height;
+                                text <=> root.draft-cycle;
+                                color: Theme.brown-dark;
+                                font-family: Theme.font-body;
+                                font-size: 12.5px * s;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                                single-line: true;
+                            }
+                        }
+
+                        TactileButton {
+                            s: root.s;
+                            width: 112px * s;
+                            height: 36px * s;
+                            label: "+ Tambah";
+                            bg: Theme.yellow;
+                            fg: Theme.brown-dark;
+                            font-sz: 12.5px * s;
+                            clicked => {
+                                if (root.draft-name != "") {
+                                    root.add-care-item(root.draft-name, max(1, root.draft-cycle.to-float()));
+                                    root.draft-name = "";
+                                    root.draft-cycle = "7";
+                                }
+                            }
+                        }
+                    }
+
+                    // Mandatory SOP Footer Note from PRD Page 6
+                    Text {
+                        text: "Sesuaikan dengan SOP kebersihan dan keamanan Star Champs Indonesia.";
+                        color: Theme.brown-muted;
+                        font-family: Theme.font-body;
+                        font-size: 12px * s;
+                        font-weight: 600;
+                        font-italic: true;
+                        horizontal-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <linearGradient id="skyBukit" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4FC3F7"/>
+      <stop offset="70%" stop-color="#CFEBF9"/>
+      <stop offset="100%" stop-color="#F8F3E6"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="240" fill="url(#skyBukit)"/>
+  <!-- Cheerful clouds -->
+  <path d="M36 56 Q44 42 60 46 Q72 36 86 48 Q98 48 98 56 Z" fill="#F8F3E6" stroke="#4A2E1B" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M148 44 Q158 32 172 36 Q182 28 194 38 Q206 38 206 44 Z" fill="#F8F3E6" stroke="#4A2E1B" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- Back green hill -->
+  <path d="M0 150 Q70 96 152 138 Q200 162 240 124 L240 240 L0 240 Z" fill="#8BC34A" stroke="#4A2E1B" stroke-width="3"/>
+  <!-- Cozy center house on hill -->
+  <rect x="138" y="106" width="44" height="32" rx="3" fill="#F8F3E6" stroke="#4A2E1B" stroke-width="3"/>
+  <polygon points="132,108 160,84 188,108" fill="#FFD52D" stroke="#4A2E1B" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="155" y="120" width="10" height="18" rx="2" fill="#5C3A21" stroke="#4A2E1B" stroke-width="2"/>
+  <rect x="143" y="114" width="8" height="8" rx="1.5" fill="#4FC3F7" stroke="#4A2E1B" stroke-width="2"/>
+  <!-- Front lush green hill -->
+  <path d="M0 176 Q66 144 134 176 Q188 202 240 166 L240 240 L0 240 Z" fill="#3D8B40" stroke="#4A2E1B" stroke-width="3"/>
+  <!-- Winding warm path -->
+  <path d="M108 240 Q116 208 134 188 Q144 178 152 174" fill="none" stroke="#EFE7D3" stroke-width="10" stroke-linecap="round"/>
+  <!-- Trees -->
+  <rect x="44" y="156" width="8" height="22" fill="#5C3A21" stroke="#4A2E1B" stroke-width="2.5"/>
+  <circle cx="48" cy="144" r="18" fill="#8BC34A" stroke="#4A2E1B" stroke-width="3"/>
+  <rect x="196" y="152" width="7" height="20" fill="#5C3A21" stroke="#4A2E1B" stroke-width="2.5"/>
+  <circle cx="199" cy="142" r="14" fill="#FFD52D" stroke="#4A2E1B" stroke-width="3"/>
+  <!-- Little flowers -->
+  <circle cx="64" cy="208" r="4" fill="#FFD52D"/>
+  <circle cx="84" cy="218" r="4" fill="#F8F3E6"/>
+  <circle cx="182" cy="210" r="4" fill="#FFD52D"/>
+</svg>

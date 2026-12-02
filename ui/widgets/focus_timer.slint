@@ -1,0 +1,314 @@
+import { Theme, TactileButton } from "../theme.slint";
+
+// Widget 10: Timer Sesi / Fokus FM (1300, 44, 270x330) — Retro green radio with antenna, LCD VT323, 25/5/15 presets
+export component FocusTimerWidget inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <string> timer-display: "25:00";
+    in property <string> mode-label: "SESI TERAPI";
+    in property <int> active-preset: 0; // 0=25m, 1=5m, 2=15m
+    in property <bool> running: false;
+    in property <int> sessions-done: 0;
+
+    callback select-preset(int);
+    callback adjust-minutes(int); // -1 or +1
+    callback toggle-start-pause();
+    callback reset-timer();
+    callback skip-phase();
+
+    width: 270px * s;
+    height: 330px * s;
+    background: transparent;
+
+    // Retro Radio Antenna (top right)
+    Path {
+        x: 150px * s;
+        y: 0px;
+        width: 90px * s;
+        height: 44px * s;
+        stroke: Theme.border;
+        stroke-width: max(2.5px, 4px * s);
+        MoveTo { x: 12; y: 42; }
+        LineTo { x: 76; y: 8; }
+    }
+    Rectangle {
+        x: 218px * s;
+        y: 2px * s;
+        width: 14px * s;
+        height: 14px * s;
+        border-radius: 7px * s;
+        background: Theme.yellow;
+        border-width: max(1.5px, 2.5px * s);
+        border-color: Theme.border;
+    }
+
+    // Solid shadow under radio body
+    Rectangle {
+        x: 0px;
+        y: 36px * s;
+        width: parent.width;
+        height: parent.height - 36px * s;
+        border-radius: 22px * s;
+        background: Theme.border;
+    }
+
+    // Main Green Radio Body
+    Rectangle {
+        x: 0px;
+        y: 32px * s;
+        width: parent.width;
+        height: parent.height - 36px * s;
+        border-radius: 22px * s;
+        background: Theme.green;
+        border-width: max(2px, 3px * s);
+        border-color: Theme.border;
+
+        VerticalLayout {
+            padding: 14px * s;
+            spacing: 10px * s;
+
+            // Brand header + speaker dots
+            HorizontalLayout {
+                alignment: space-between;
+                height: 24px * s;
+
+                HorizontalLayout {
+                    spacing: 6px * s;
+
+                    Rectangle {
+                        width: 10px * s;
+                        height: 10px * s;
+                        y: 7px * s;
+                        border-radius: 5px * s;
+                        background: root.running ? Theme.yellow : Theme.cream-deep;
+                        border-width: max(1px, 1.5px * s);
+                        border-color: Theme.border;
+                    }
+
+                    Text {
+                        text: "FOKUS FM";
+                        color: Theme.cream-paper;
+                        font-family: Theme.font-display;
+                        font-size: 18px * s;
+                        font-weight: 700;
+                        letter-spacing: 1px * s;
+                        vertical-alignment: center;
+                    }
+                }
+
+                // Mode pill
+                Rectangle {
+                    width: 98px * s;
+                    height: 22px * s;
+                    y: 1px * s;
+                    border-radius: 11px * s;
+                    background: Theme.green-soft;
+                    border-width: max(1px, 1.5px * s);
+                    border-color: Theme.border;
+
+                    Text {
+                        text: root.mode-label;
+                        color: Theme.brown-dark;
+                        font-family: Theme.font-body;
+                        font-size: 10.5px * s;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        width: parent.width;
+                        height: parent.height;
+                    }
+                }
+            }
+
+            // Dark LCD Screen (VT323)
+            Rectangle {
+                height: 82px * s;
+                border-radius: 12px * s;
+                background: Theme.lcd-bg;
+                border-width: max(2px, 3px * s);
+                border-color: Theme.border;
+
+                HorizontalLayout {
+                    padding-left: 10px * s;
+                    padding-right: 10px * s;
+                    alignment: space-between;
+
+                    // -1 min button
+                    Rectangle {
+                        width: 24px * s;
+                        height: 28px * s;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: 6px * s;
+                        background: minus-ta.has-hover ? #3D362F : #2C2722;
+                        border-width: 1px;
+                        border-color: #5C5248;
+
+                        Text {
+                            text: "-";
+                            color: Theme.cream;
+                            font-size: 16px * s;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            width: parent.width;
+                            height: parent.height;
+                        }
+
+                        minus-ta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.adjust-minutes(-1); }
+                        }
+                    }
+
+                    Text {
+                        horizontal-stretch: 1;
+                        text: root.timer-display;
+                        color: root.running ? Theme.lcd-amber : Theme.lcd-text;
+                        font-family: Theme.font-lcd;
+                        font-size: 56px * s;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+
+                    // +1 min button
+                    Rectangle {
+                        width: 24px * s;
+                        height: 28px * s;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: 6px * s;
+                        background: plus-ta.has-hover ? #3D362F : #2C2722;
+                        border-width: 1px;
+                        border-color: #5C5248;
+
+                        Text {
+                            text: "+";
+                            color: Theme.cream;
+                            font-size: 16px * s;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            width: parent.width;
+                            height: parent.height;
+                        }
+
+                        plus-ta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.adjust-minutes(1); }
+                        }
+                    }
+                }
+            }
+
+            // Preset Buttons (25 / 5 / 15 menit)
+            HorizontalLayout {
+                height: 30px * s;
+                spacing: 8px * s;
+
+                for p[idx] in ["25m", "5m", "15m"] : Rectangle {
+                    horizontal-stretch: 1;
+                    border-radius: 8px * s;
+                    background: root.active-preset == idx ? Theme.yellow
+                        : (p-ta.has-hover ? Theme.green-soft : Theme.cream-paper);
+                    border-width: max(1.5px, 2px * s);
+                    border-color: Theme.border;
+
+                    Text {
+                        text: p;
+                        color: Theme.brown-dark;
+                        font-family: Theme.font-body;
+                        font-size: 12.5px * s;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        width: parent.width;
+                        height: parent.height;
+                    }
+
+                    p-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.select-preset(idx); }
+                    }
+                }
+            }
+
+            // Main Controls Row: Reset | Big Yellow Play/Pause | Skip
+            HorizontalLayout {
+                height: 48px * s;
+                spacing: 8px * s;
+
+                TactileButton {
+                    s: root.s;
+                    width: 52px * s;
+                    height: 46px * s;
+                    label: "RST";
+                    bg: Theme.cream-paper;
+                    fg: Theme.brown-dark;
+                    font-fam: Theme.font-display;
+                    font-sz: 13px * s;
+                    clicked => { root.reset-timer(); }
+                }
+
+                TactileButton {
+                    s: root.s;
+                    horizontal-stretch: 1;
+                    height: 46px * s;
+                    label: root.running ? "||  JEDA" : "›  MULAI";
+                    bg: Theme.yellow;
+                    fg: Theme.brown-dark;
+                    font-fam: Theme.font-display;
+                    font-sz: 17px * s;
+                    clicked => { root.toggle-start-pause(); }
+                }
+
+                TactileButton {
+                    s: root.s;
+                    width: 48px * s;
+                    height: 46px * s;
+                    label: "››";
+                    bg: Theme.cream-paper;
+                    fg: Theme.brown-dark;
+                    font-sz: 20px * s;
+                    clicked => { root.skip-phase(); }
+                }
+            }
+
+            // Session Counter Dots + Decorative Speaker Grille
+            HorizontalLayout {
+                alignment: space-between;
+                height: 22px * s;
+
+                HorizontalLayout {
+                    spacing: 5px * s;
+                    alignment: start;
+
+                    Text {
+                        text: "SESI:";
+                        color: Theme.green-soft;
+                        font-family: Theme.font-display;
+                        font-size: 11px * s;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+
+                    for idx in 6 : Rectangle {
+                        width: 10px * s;
+                        height: 10px * s;
+                        y: 6px * s;
+                        border-radius: 5px * s;
+                        background: idx < root.sessions-done ? Theme.yellow : #2C6A2F;
+                        border-width: max(1px, 1.5px * s);
+                        border-color: Theme.border;
+                    }
+                }
+
+                Text {
+                    text: root.sessions-done + " selesai";
+                    color: Theme.cream-paper;
+                    font-family: Theme.font-body;
+                    font-size: 11px * s;
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+}

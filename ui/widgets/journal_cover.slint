@@ -1,0 +1,128 @@
+import { Theme, PegCard } from "../theme.slint";
+
+// Widget 11: Jurnal Observasi (1308, 392, 254x140) — Leather cover with today's date & mood
+export component JournalCoverWidget inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <string> date-short: "1 Desember 2026";
+    in property <int> mood-index: 0;
+    in property <string> mood-label: "Tenang";
+
+    callback open-journal();
+
+    width: 254px * s;
+    height: 140px * s;
+    background: transparent;
+
+    PegCard {
+        s: root.s;
+        width: parent.width;
+        height: parent.height - 4px * s;
+        fill-color: cover-ta.has-hover ? #6B4427 : Theme.brown;
+        radius: 16px * s;
+
+        // Spine binding on left
+        Rectangle {
+            x: 0px;
+            y: 0px;
+            width: 24px * s;
+            height: parent.height;
+            background: Theme.brown-dark;
+
+            Rectangle {
+                x: parent.width - max(1.5px, 2px * s);
+                width: max(1.5px, 2px * s);
+                height: parent.height;
+                background: #2A190E;
+            }
+        }
+
+        // Yellow bookmark ribbon peeking top-right
+        Rectangle {
+            x: parent.width - 34px * s;
+            y: 0px;
+            width: 14px * s;
+            height: 28px * s;
+            background: Theme.yellow;
+            border-width: max(1px, 1.5px * s);
+            border-color: Theme.border;
+        }
+
+        // Cream stitched label plate
+        Rectangle {
+            x: 34px * s;
+            y: 16px * s;
+            width: parent.width - 54px * s;
+            height: parent.height - 32px * s;
+            border-radius: 10px * s;
+            background: Theme.cream-paper;
+            border-width: max(1.5px, 2.5px * s);
+            border-color: Theme.border;
+
+            VerticalLayout {
+                padding: 10px * s;
+                spacing: 4px * s;
+                alignment: center;
+
+                Text {
+                    text: "JURNAL OBSERVASI";
+                    color: Theme.brown-dark;
+                    font-family: Theme.font-display;
+                    font-size: 16px * s;
+                    font-weight: 700;
+                    letter-spacing: 0.8px * s;
+                }
+
+                Text {
+                    text: root.date-short;
+                    color: Theme.brown-muted;
+                    font-family: Theme.font-body;
+                    font-size: 11.5px * s;
+                    font-weight: 600;
+                }
+
+                HorizontalLayout {
+                    spacing: 6px * s;
+                    padding-top: 2px * s;
+
+                    Rectangle {
+                        width: 78px * s;
+                        height: 22px * s;
+                        border-radius: 11px * s;
+                        background: root.mood-index == 0 ? Theme.green-soft
+                            : (root.mood-index == 1 ? Theme.yellow
+                            : (root.mood-index == 2 ? Theme.blue-soft
+                            : (root.mood-index == 3 ? Theme.cream-deep : Theme.danger-soft)));
+                        border-width: max(1px, 1.5px * s);
+                        border-color: Theme.border;
+
+                        Text {
+                            text: root.mood-label;
+                            color: Theme.brown-dark;
+                            font-family: Theme.font-body;
+                            font-size: 11px * s;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            width: parent.width;
+                            height: parent.height;
+                        }
+                    }
+
+                    Text {
+                        text: "Buka ›";
+                        color: Theme.green;
+                        font-family: Theme.font-body;
+                        font-size: 11.5px * s;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+
+        cover-ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.open-journal(); }
+        }
+    }
+}

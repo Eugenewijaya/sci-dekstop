@@ -1,0 +1,284 @@
+import { Theme, PolaroidData } from "../theme.slint";
+
+component PolaroidFrame inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <PolaroidData> data;
+    in property <image> fallback-svg;
+    in property <color> pin-color: Theme.yellow;
+    in property <length> tilt-y: 0px;
+
+    callback pick-photo(int);
+    callback clear-photo(int);
+    callback edit-caption(int, string);
+
+    width: 148px * s;
+    height: 218px * s;
+    background: transparent;
+
+    // Shadow
+    Rectangle {
+        x: 3px * s;
+        y: root.tilt-y + 14px * s;
+        width: parent.width - 4px * s;
+        height: parent.height - 18px * s;
+        border-radius: 6px * s;
+        background: Theme.border;
+    }
+
+    // Polaroid Paper Frame
+    Rectangle {
+        x: 0px;
+        y: root.tilt-y + 10px * s;
+        width: parent.width - 4px * s;
+        height: parent.height - 18px * s;
+        border-radius: 6px * s;
+        background: Theme.cream-paper;
+        border-width: max(2px, 3px * s);
+        border-color: Theme.border;
+
+        // Photo area (click to choose local image or animated .gif)
+        Rectangle {
+            x: 9px * s;
+            y: 12px * s;
+            width: parent.width - 18px * s;
+            height: 134px * s;
+            border-radius: 3px * s;
+            background: Theme.cream-deep;
+            border-width: max(1.5px, 2px * s);
+            border-color: Theme.border;
+            clip: true;
+
+            Image {
+                source: root.data.has-custom ? root.data.photo : root.fallback-svg;
+                width: parent.width;
+                height: parent.height;
+                image-fit: cover;
+            }
+
+            // Animated GIF indicator pill
+            if root.data.has-custom && root.data.is-gif : Rectangle {
+                x: parent.width - 36px * s;
+                y: 6px * s;
+                width: 30px * s;
+                height: 16px * s;
+                border-radius: 8px * s;
+                background: Theme.yellow;
+                border-width: max(1px, 1.5px * s);
+                border-color: Theme.border;
+
+                Text {
+                    text: "GIF";
+                    color: Theme.brown-dark;
+                    font-family: Theme.font-display;
+                    font-size: 9.5px * s;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    width: parent.width;
+                    height: parent.height;
+                }
+            }
+
+            // Hover overlay hint
+            Rectangle {
+                visible: photo-ta.has-hover || clr-ta.has-hover;
+                width: parent.width;
+                height: parent.height;
+                background: #3A2414AA;
+
+                Text {
+                    text: "Pilih Foto / GIF";
+                    color: Theme.cream-paper;
+                    font-family: Theme.font-display;
+                    font-size: 13.5px * s;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    width: parent.width;
+                    height: parent.height;
+                }
+            }
+
+            photo-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.pick-photo(root.data.slot); }
+            }
+
+            // Optional clear custom photo button on hover
+            Rectangle {
+                visible: root.data.has-custom && (photo-ta.has-hover || clr-ta.has-hover);
+                x: 6px * s;
+                y: 6px * s;
+                width: 22px * s;
+                height: 20px * s;
+                border-radius: 5px * s;
+                background: clr-ta.has-hover ? Theme.danger : Theme.cream-paper;
+                border-width: max(1px, 1.5px * s);
+                border-color: Theme.border;
+
+                Text {
+                    text: "×";
+                    color: clr-ta.has-hover ? Theme.cream-paper : Theme.brown-dark;
+                    font-family: Theme.font-body;
+                    font-size: 13px * s;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    width: parent.width;
+                    height: parent.height;
+                }
+
+                clr-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.clear-photo(root.data.slot); }
+                }
+            }
+        }
+
+        // Editable handwritten caption (Permanent Marker) with warm empty placeholder
+        Rectangle {
+            x: 8px * s;
+            y: 151px * s;
+            width: parent.width - 16px * s;
+            height: 38px * s;
+            background: transparent;
+
+            Text {
+                visible: cap-in.text == "";
+                text: "Tulis momen...";
+                color: Theme.brown-muted;
+                font-family: Theme.font-hand;
+                font-size: 12.5px * s;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                width: parent.width;
+                height: parent.height;
+            }
+
+            cap-in := TextInput {
+                text: root.data.caption;
+                color: Theme.brown-dark;
+                font-family: Theme.font-hand;
+                font-size: 13px * s;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                single-line: true;
+                width: parent.width;
+                height: parent.height;
+                edited => {
+                    root.edit-caption(root.data.slot, self.text);
+                }
+            }
+        }
+    }
+
+    // Pushpin at top center
+    Rectangle {
+        x: (parent.width - 18px * s) / 2;
+        y: root.tilt-y + 2px * s;
+        width: 18px * s;
+        height: 18px * s;
+        border-radius: 9px * s;
+        background: root.pin-color;
+        border-width: max(1.5px, 2.5px * s);
+        border-color: Theme.border;
+
+        Rectangle {
+            x: 4px * s;
+            y: 3px * s;
+            width: 5px * s;
+            height: 5px * s;
+            border-radius: 2.5px * s;
+            background: Theme.cream-paper;
+        }
+    }
+}
+
+// Widget 5: Foto Polaroid (450, 84, 470x278)
+export component PolaroidsWidget inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <PolaroidData> photo1;
+    in property <PolaroidData> photo2;
+    in property <PolaroidData> photo3;
+
+    callback pick-photo(int);
+    callback clear-photo(int);
+    callback edit-caption(int, string);
+
+    width: 470px * s;
+    height: 278px * s;
+    background: transparent;
+
+    // Hanging twine / peg wire behind polaroids
+    Rectangle {
+        x: 16px * s;
+        y: 22px * s;
+        width: parent.width - 32px * s;
+        height: max(2px, 3px * s);
+        border-radius: 2px * s;
+        background: Theme.brown;
+    }
+
+    // Sub-label at bottom
+    Rectangle {
+        x: (parent.width - 252px * s) / 2;
+        y: 248px * s;
+        width: 252px * s;
+        height: 24px * s;
+        border-radius: 12px * s;
+        background: Theme.cream-deep;
+        border-width: max(1.5px, 2px * s);
+        border-color: Theme.border;
+
+        Text {
+            text: "Klik bingkai untuk Foto / GIF • Ketik caption";
+            color: Theme.brown;
+            font-family: Theme.font-body;
+            font-size: 10.5px * s;
+            font-weight: 600;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            width: parent.width;
+            height: parent.height;
+        }
+    }
+
+    PolaroidFrame {
+        s: root.s;
+        x: 4px * s;
+        y: 10px * s;
+        tilt-y: 4px * s;
+        pin-color: Theme.yellow;
+        data: root.photo1;
+        fallback-svg: @image-url("../../assets/svg/polaroid_pantai.svg");
+        pick-photo(slot) => { root.pick-photo(slot); }
+        clear-photo(slot) => { root.clear-photo(slot); }
+        edit-caption(slot, txt) => { root.edit-caption(slot, txt); }
+    }
+
+    PolaroidFrame {
+        s: root.s;
+        x: 160px * s;
+        y: 10px * s;
+        tilt-y: 12px * s;
+        pin-color: Theme.blue;
+        data: root.photo2;
+        fallback-svg: @image-url("../../assets/svg/polaroid_senja.svg");
+        pick-photo(slot) => { root.pick-photo(slot); }
+        clear-photo(slot) => { root.clear-photo(slot); }
+        edit-caption(slot, txt) => { root.edit-caption(slot, txt); }
+    }
+
+    PolaroidFrame {
+        s: root.s;
+        x: 316px * s;
+        y: 10px * s;
+        tilt-y: 2px * s;
+        pin-color: Theme.green-light;
+        data: root.photo3;
+        fallback-svg: @image-url("../../assets/svg/polaroid_bukit.svg");
+        pick-photo(slot) => { root.pick-photo(slot); }
+        clear-photo(slot) => { root.clear-photo(slot); }
+        edit-caption(slot, txt) => { root.edit-caption(slot, txt); }
+    }
+}

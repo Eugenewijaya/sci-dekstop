@@ -1,0 +1,372 @@
+import { Theme, TodoRow, CheckIcon, StarIcon } from "../theme.slint";
+
+// Widget 3: To-Do Clipboard (40, 272, 380x404)
+export component TodoClipboard inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <[TodoRow]> items: [];
+    in property <int> done-count: 0;
+    in property <int> total-count: 0;
+    in-out property <string> draft-text: "";
+
+    callback toggle-todo(int);
+    callback delete-todo(int);
+    callback add-todo(string);
+
+    width: 380px * s;
+    height: 404px * s;
+    background: transparent;
+
+    // Clipboard Wooden Board Shadow
+    Rectangle {
+        x: 0px;
+        y: 16px * s;
+        width: parent.width;
+        height: parent.height - 12px * s;
+        border-radius: 20px * s;
+        background: Theme.border;
+    }
+
+    // Clipboard Wooden Board Body (Coklat)
+    Rectangle {
+        x: 0px;
+        y: 12px * s;
+        width: parent.width;
+        height: parent.height - 12px * s;
+        border-radius: 20px * s;
+        background: Theme.brown;
+        border-width: max(2px, 3px * s);
+        border-color: Theme.border;
+
+        // Inner Cream Paper Sheet
+        Rectangle {
+            x: 12px * s;
+            y: 18px * s;
+            width: parent.width - 24px * s;
+            height: parent.height - 30px * s;
+            border-radius: 12px * s;
+            background: Theme.cream-paper;
+            border-width: max(2px, 2.5px * s);
+            border-color: Theme.border;
+
+            VerticalLayout {
+                padding-top: 22px * s;
+                padding-left: 14px * s;
+                padding-right: 14px * s;
+                padding-bottom: 12px * s;
+                spacing: 8px * s;
+
+                // Header + Counter
+                HorizontalLayout {
+                    alignment: space-between;
+                    height: 28px * s;
+
+                    Text {
+                        text: "TUGAS HARI INI";
+                        color: Theme.brown-dark;
+                        font-family: Theme.font-display;
+                        font-size: 20px * s;
+                        font-weight: 700;
+                        letter-spacing: 0.8px * s;
+                        vertical-alignment: center;
+                    }
+
+                    Rectangle {
+                        width: 68px * s;
+                        height: 24px * s;
+                        y: 2px * s;
+                        border-radius: 12px * s;
+                        background: Theme.yellow;
+                        border-width: max(1.5px, 2px * s);
+                        border-color: Theme.border;
+
+                        Text {
+                            text: root.done-count + " / " + root.total-count;
+                            color: Theme.brown-dark;
+                            font-family: Theme.font-body;
+                            font-size: 12px * s;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            width: parent.width;
+                            height: parent.height;
+                        }
+                    }
+                }
+
+                // Green Progress Bar
+                Rectangle {
+                    height: 11px * s;
+                    border-radius: 6px * s;
+                    background: Theme.cream-deep;
+                    border-width: max(1.5px, 2px * s);
+                    border-color: Theme.border;
+                    clip: true;
+
+                    Rectangle {
+                        x: 0px;
+                        y: 0px;
+                        height: parent.height;
+                        width: root.total-count > 0
+                            ? parent.width * (root.done-count / root.total-count)
+                            : 0px;
+                        background: Theme.green;
+                    }
+                }
+
+                // Scrollable Todo List
+                Flickable {
+                    vertical-stretch: 1;
+                    content-height: list-box.preferred-height;
+                    interactive: true;
+
+                    list-box := VerticalLayout {
+                        width: parent.width;
+                        alignment: start;
+                        spacing: 6px * s;
+
+                        if root.items.length == 0 : Rectangle {
+                            height: 108px * s;
+                            border-radius: 12px * s;
+                            background: Theme.cream;
+                            border-width: max(1px, 1.5px * s);
+                            border-color: #D8CCB8;
+
+                            VerticalLayout {
+                                padding: 14px * s;
+                                spacing: 6px * s;
+                                alignment: center;
+
+                                HorizontalLayout {
+                                    alignment: center;
+                                    StarIcon {
+                                        s: root.s * 1.1;
+                                        fill-color: Theme.yellow;
+                                        stroke-color: Theme.border;
+                                    }
+                                }
+
+                                Text {
+                                    text: "Belum ada tugas hari ini";
+                                    color: Theme.brown-dark;
+                                    font-family: Theme.font-body;
+                                    font-size: 13px * s;
+                                    font-weight: 700;
+                                    horizontal-alignment: center;
+                                }
+
+                                Text {
+                                    text: "Ketik di bawah lalu tekan Enter untuk mulai";
+                                    color: Theme.brown-muted;
+                                    font-family: Theme.font-body;
+                                    font-size: 11.5px * s;
+                                    font-weight: 500;
+                                    horizontal-alignment: center;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+
+                        for item in root.items : Rectangle {
+                            height: 36px * s;
+                            border-radius: 9px * s;
+                            background: row-ta.has-hover ? Theme.cream-deep : (item.done ? Theme.green-soft : Theme.cream);
+                            border-width: max(1px, 1.5px * s);
+                            border-color: item.done ? Theme.green : #D8CCB8;
+
+                            row-ta := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { root.toggle-todo(item.id); }
+                            }
+
+                            HorizontalLayout {
+                                padding-left: 8px * s;
+                                padding-right: 6px * s;
+                                spacing: 8px * s;
+
+                                // Checkbox square with crisp vector CheckIcon
+                                Rectangle {
+                                    width: 20px * s;
+                                    height: 20px * s;
+                                    y: (parent.height - self.height) / 2;
+                                    border-radius: 5px * s;
+                                    background: item.done ? Theme.green : Theme.cream-paper;
+                                    border-width: max(1.5px, 2px * s);
+                                    border-color: Theme.border;
+
+                                    CheckIcon {
+                                        visible: item.done;
+                                        s: root.s * 0.95;
+                                        icon-color: Theme.cream-paper;
+                                        x: (parent.width - self.width) / 2;
+                                        y: (parent.height - self.height) / 2;
+                                    }
+                                }
+
+                                // Text with visual strikethrough when done
+                                Rectangle {
+                                    horizontal-stretch: 1;
+                                    background: transparent;
+
+                                    Text {
+                                        text: item.text;
+                                        color: item.done ? Theme.brown-muted : Theme.brown-dark;
+                                        font-family: Theme.font-body;
+                                        font-size: 13px * s;
+                                        font-weight: item.done ? 500 : 600;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                        width: parent.width;
+                                        height: parent.height;
+                                    }
+
+                                    // Strikethrough bar when completed
+                                    Rectangle {
+                                        visible: item.done;
+                                        x: 0px;
+                                        y: parent.height / 2;
+                                        width: parent.width * 0.92;
+                                        height: max(1.5px, 2px * s);
+                                        background: Theme.brown-muted;
+                                    }
+                                }
+
+                                // Hover delete button ×
+                                Rectangle {
+                                    width: 24px * s;
+                                    height: 24px * s;
+                                    y: (parent.height - self.height) / 2;
+                                    border-radius: 6px * s;
+                                    visible: row-ta.has-hover || del-ta.has-hover;
+                                    background: del-ta.has-hover ? Theme.danger : Theme.cream-paper;
+                                    border-width: max(1px, 1.5px * s);
+                                    border-color: Theme.border;
+
+                                    Text {
+                                        text: "×";
+                                        color: del-ta.has-hover ? Theme.cream-paper : Theme.brown-dark;
+                                        font-family: Theme.font-body;
+                                        font-size: 15px * s;
+                                        font-weight: 700;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                        width: parent.width;
+                                        height: parent.height;
+                                    }
+
+                                    del-ta := TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => { root.delete-todo(item.id); }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Add Task Input Row (Enter or +)
+                Rectangle {
+                    height: 36px * s;
+                    border-radius: 10px * s;
+                    background: Theme.cream-deep;
+                    border-width: max(1.5px, 2px * s);
+                    border-color: Theme.border;
+
+                    HorizontalLayout {
+                        padding-left: 10px * s;
+                        padding-right: 4px * s;
+                        spacing: 6px * s;
+
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            background: transparent;
+
+                            Text {
+                                visible: root.draft-text == "";
+                                text: "Tambah tugas baru + Enter...";
+                                color: Theme.brown-muted;
+                                font-family: Theme.font-body;
+                                font-size: 12.5px * s;
+                                vertical-alignment: center;
+                                width: parent.width;
+                                height: parent.height;
+                            }
+
+                            todo-input := TextInput {
+                                text <=> root.draft-text;
+                                color: Theme.brown-dark;
+                                font-family: Theme.font-body;
+                                font-size: 13px * s;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                                single-line: true;
+                                width: parent.width;
+                                height: parent.height;
+                                accepted => {
+                                    if (root.draft-text != "") {
+                                        root.add-todo(root.draft-text);
+                                        root.draft-text = "";
+                                    }
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            width: 28px * s;
+                            height: 26px * s;
+                            y: (parent.height - self.height) / 2;
+                            border-radius: 7px * s;
+                            background: add-ta.has-hover ? Theme.yellow-deep : Theme.yellow;
+                            border-width: max(1.5px, 2px * s);
+                            border-color: Theme.border;
+
+                            Text {
+                                text: "+";
+                                color: Theme.brown-dark;
+                                font-family: Theme.font-body;
+                                font-size: 16px * s;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                                width: parent.width;
+                                height: parent.height;
+                            }
+
+                            add-ta := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    if (root.draft-text != "") {
+                                        root.add-todo(root.draft-text);
+                                        root.draft-text = "";
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Metal Clipboard Clip at Top Center
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: 0px;
+        width: 118px * s;
+        height: 28px * s;
+        border-radius: 8px * s;
+        background: #B8B2A6;
+        border-width: max(2px, 3px * s);
+        border-color: Theme.border;
+
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: 6px * s;
+            width: 44px * s;
+            height: 8px * s;
+            border-radius: 4px * s;
+            background: Theme.cream-deep;
+            border-width: max(1px, 1.5px * s);
+            border-color: Theme.border;
+        }
+    }
+}

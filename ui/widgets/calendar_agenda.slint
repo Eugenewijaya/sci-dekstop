@@ -1,0 +1,431 @@
+import { Theme, PegCard, CalendarCell, AgendaRow } from "../theme.slint";
+
+// Widget 7: Kalender & Agenda (935, 28, 340x588)
+export component CalendarAgendaWidget inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <string> month-title: "DESEMBER 2026";
+    in property <[CalendarCell]> cells: []; // 42 cells (6 rows x 7 cols, Mon first)
+    in property <string> selected-date-label: "Selasa, 1 Desember";
+    in property <[AgendaRow]> agendas: [];
+    in-out property <string> draft-time: "09:00";
+    in-out property <string> draft-text: "";
+
+    callback prev-month();
+    callback next-month();
+    callback select-date(string);
+    callback add-agenda(string, string);
+    callback delete-agenda(int);
+
+    width: 340px * s;
+    height: 572px * s;
+    background: transparent;
+
+    PegCard {
+        s: root.s;
+        width: parent.width;
+        height: parent.height - 4px * s;
+        fill-color: Theme.cream-paper;
+
+        VerticalLayout {
+            // Yellow Calendar Header with ‹ › navigation
+            Rectangle {
+                height: 48px * s;
+                background: Theme.yellow;
+
+                Rectangle {
+                    y: parent.height - max(2px, 3px * s);
+                    width: parent.width;
+                    height: max(2px, 3px * s);
+                    background: Theme.border;
+                }
+
+                HorizontalLayout {
+                    padding-left: 12px * s;
+                    padding-right: 12px * s;
+                    alignment: space-between;
+
+                    Rectangle {
+                        width: 28px * s;
+                        height: 28px * s;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: 8px * s;
+                        background: prev-ta.has-hover ? Theme.cream-deep : Theme.cream-paper;
+                        border-width: max(1.5px, 2px * s);
+                        border-color: Theme.border;
+
+                        Text {
+                            text: "‹";
+                            color: Theme.brown-dark;
+                            font-family: Theme.font-body;
+                            font-size: 18px * s;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            width: parent.width;
+                            height: parent.height;
+                        }
+
+                        prev-ta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.prev-month(); }
+                        }
+                    }
+
+                    Text {
+                        text: root.month-title;
+                        color: Theme.brown-dark;
+                        font-family: Theme.font-display;
+                        font-size: 19px * s;
+                        font-weight: 700;
+                        letter-spacing: 0.8px * s;
+                        vertical-alignment: center;
+                    }
+
+                    Rectangle {
+                        width: 28px * s;
+                        height: 28px * s;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: 8px * s;
+                        background: next-ta.has-hover ? Theme.cream-deep : Theme.cream-paper;
+                        border-width: max(1.5px, 2px * s);
+                        border-color: Theme.border;
+
+                        Text {
+                            text: "›";
+                            color: Theme.brown-dark;
+                            font-family: Theme.font-body;
+                            font-size: 18px * s;
+                            font-weight: 700;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            width: parent.width;
+                            height: parent.height;
+                        }
+
+                        next-ta := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.next-month(); }
+                        }
+                    }
+                }
+            }
+
+            // Weekday Header Row (Monday on left)
+            HorizontalLayout {
+                padding-left: 10px * s;
+                padding-right: 10px * s;
+                padding-top: 8px * s;
+                height: 26px * s;
+
+                for wd in ["SEN", "SEL", "RAB", "KAM", "JUM", "SAB", "MIN"] : Text {
+                    horizontal-stretch: 1;
+                    text: wd;
+                    color: wd == "MIN" ? Theme.danger : Theme.brown-muted;
+                    font-family: Theme.font-display;
+                    font-size: 11px * s;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            // 6x7 Calendar Grid (absolute positioned inside container for zero layout shift)
+            Rectangle {
+                height: 214px * s;
+                background: transparent;
+
+                for cell[idx] in root.cells : Rectangle {
+                    property <int> grid-col: mod(idx, 7);
+                    property <int> grid-row: floor(idx / 7);
+                    x: 10px * s + grid-col * 45.5px * s;
+                    y: 4px * s + grid-row * 34px * s;
+                    width: 42px * s;
+                    height: 31px * s;
+                    border-radius: 9px * s;
+                    background: cell.is-selected ? Theme.blue-soft
+                        : (cell-ta.has-hover && cell.in-month ? Theme.cream-deep : transparent);
+                    border-width: cell.is-selected ? max(1.5px, 2px * s) : 0px;
+                    border-color: Theme.border;
+
+                    // Today circle ring
+                    Rectangle {
+                        visible: cell.is-today;
+                        x: (parent.width - 26px * s) / 2;
+                        y: 1px * s;
+                        width: 26px * s;
+                        height: 24px * s;
+                        border-radius: 12px * s;
+                        background: Theme.yellow;
+                        border-width: max(1.5px, 2px * s);
+                        border-color: Theme.border;
+                    }
+
+                    Text {
+                        y: 2px * s;
+                        width: parent.width;
+                        height: 22px * s;
+                        text: cell.day > 0 ? cell.day : "";
+                        color: !cell.in-month ? #C5B8A5 : Theme.brown-dark;
+                        font-family: Theme.font-body;
+                        font-size: 12.5px * s;
+                        font-weight: cell.is-today || cell.is-selected ? 700 : 600;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+
+                    // Agenda indicator dot
+                    Rectangle {
+                        visible: cell.has-agenda;
+                        x: (parent.width - 6px * s) / 2;
+                        y: parent.height - 6px * s;
+                        width: 6px * s;
+                        height: 6px * s;
+                        border-radius: 3px * s;
+                        background: Theme.blue;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                    }
+
+                    cell-ta := TouchArea {
+                        enabled: cell.day > 0;
+                        mouse-cursor: cell.day > 0 ? pointer : default;
+                        clicked => { root.select-date(cell.date-key); }
+                    }
+                }
+            }
+
+            // Divider
+            Rectangle {
+                height: max(2px, 2.5px * s);
+                background: Theme.border;
+            }
+
+            // Selected Date Agenda Panel
+            Rectangle {
+                vertical-stretch: 1;
+                background: Theme.cream;
+
+                VerticalLayout {
+                    padding: 10px * s;
+                    spacing: 6px * s;
+
+                    HorizontalLayout {
+                        height: 20px * s;
+                        alignment: space-between;
+
+                        Text {
+                            text: "AGENDA • " + root.selected-date-label;
+                            color: Theme.brown-dark;
+                            font-family: Theme.font-display;
+                            font-size: 13.5px * s;
+                            font-weight: 700;
+                            letter-spacing: 0.5px * s;
+                            overflow: elide;
+                        }
+                    }
+
+                    // Scrollable agenda entries
+                    Flickable {
+                        vertical-stretch: 1;
+                        content-height: ag-list.preferred-height;
+                        interactive: true;
+
+                        ag-list := VerticalLayout {
+                            width: parent.width;
+                            alignment: start;
+                            spacing: 5px * s;
+
+                            if root.agendas.length == 0 : Rectangle {
+                                height: 52px * s;
+                                border-radius: 8px * s;
+                                background: Theme.cream-paper;
+                                border-width: max(1px, 1.5px * s);
+                                border-color: #D8CCB8;
+
+                                Text {
+                                    text: "Belum ada agenda di tanggal ini — ketik di bawah untuk mulai";
+                                    color: Theme.brown-muted;
+                                    font-family: Theme.font-body;
+                                    font-size: 11px * s;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                    wrap: word-wrap;
+                                    x: 8px * s;
+                                    width: parent.width - 16px * s;
+                                    height: parent.height;
+                                }
+                            }
+
+                            for ag in root.agendas : Rectangle {
+                                height: 34px * s;
+                                border-radius: 8px * s;
+                                background: Theme.cream-paper;
+                                border-width: max(1px, 1.5px * s);
+                                border-color: #D4C8B4;
+
+                                HorizontalLayout {
+                                    padding-left: 7px * s;
+                                    padding-right: 6px * s;
+                                    spacing: 6px * s;
+
+                                    Rectangle {
+                                        width: 44px * s;
+                                        height: 20px * s;
+                                        y: (parent.height - self.height) / 2;
+                                        border-radius: 5px * s;
+                                        background: Theme.blue-soft;
+                                        border-width: max(1px, 1.5px * s);
+                                        border-color: Theme.border;
+
+                                        Text {
+                                            text: ag.time;
+                                            color: Theme.brown-dark;
+                                            font-family: Theme.font-body;
+                                            font-size: 10.5px * s;
+                                            font-weight: 700;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                            width: parent.width;
+                                            height: parent.height;
+                                        }
+                                    }
+
+                                    Text {
+                                        horizontal-stretch: 1;
+                                        text: ag.text;
+                                        color: Theme.brown-dark;
+                                        font-family: Theme.font-body;
+                                        font-size: 12px * s;
+                                        font-weight: 600;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+
+                                    Rectangle {
+                                        width: 20px * s;
+                                        height: 20px * s;
+                                        y: (parent.height - self.height) / 2;
+                                        border-radius: 5px * s;
+                                        background: ag-del.has-hover ? Theme.danger : transparent;
+
+                                        Text {
+                                            text: "×";
+                                            color: ag-del.has-hover ? Theme.cream-paper : Theme.brown-muted;
+                                            font-size: 14px * s;
+                                            font-weight: 700;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                            width: parent.width;
+                                            height: parent.height;
+                                        }
+
+                                        ag-del := TouchArea {
+                                            mouse-cursor: pointer;
+                                            clicked => { root.delete-agenda(ag.id); }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Quick add agenda (jam, teks, +)
+                    HorizontalLayout {
+                        height: 32px * s;
+                        spacing: 5px * s;
+
+                        Rectangle {
+                            width: 54px * s;
+                            border-radius: 8px * s;
+                            background: Theme.cream-paper;
+                            border-width: max(1.5px, 1.8px * s);
+                            border-color: Theme.border;
+
+                            TextInput {
+                                x: 5px * s;
+                                width: parent.width - 10px * s;
+                                height: parent.height;
+                                text <=> root.draft-time;
+                                color: Theme.brown-dark;
+                                font-family: Theme.font-body;
+                                font-size: 11.5px * s;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                                single-line: true;
+                            }
+                        }
+
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            border-radius: 8px * s;
+                            background: Theme.cream-paper;
+                            border-width: max(1.5px, 1.8px * s);
+                            border-color: Theme.border;
+
+                            Text {
+                                visible: root.draft-text == "";
+                                x: 7px * s;
+                                text: "Konsultasi, rapat, asesmen...";
+                                color: Theme.brown-muted;
+                                font-family: Theme.font-body;
+                                font-size: 11px * s;
+                                vertical-alignment: center;
+                                height: parent.height;
+                            }
+
+                            TextInput {
+                                x: 7px * s;
+                                width: parent.width - 12px * s;
+                                height: parent.height;
+                                text <=> root.draft-text;
+                                color: Theme.brown-dark;
+                                font-family: Theme.font-body;
+                                font-size: 11.5px * s;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                                single-line: true;
+                                accepted => {
+                                    if (root.draft-text != "") {
+                                        root.add-agenda(root.draft-time, root.draft-text);
+                                        root.draft-text = "";
+                                    }
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            width: 32px * s;
+                            border-radius: 8px * s;
+                            background: add-ag.has-hover ? Theme.yellow-deep : Theme.yellow;
+                            border-width: max(1.5px, 2px * s);
+                            border-color: Theme.border;
+
+                            Text {
+                                text: "+";
+                                color: Theme.brown-dark;
+                                font-size: 16px * s;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                                width: parent.width;
+                                height: parent.height;
+                            }
+
+                            add-ag := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    if (root.draft-text != "") {
+                                        root.add-agenda(root.draft-time, root.draft-text);
+                                        root.draft-text = "";
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

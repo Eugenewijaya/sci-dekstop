@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 165" width="380" height="165">
+  <!-- Subtle shadow under shelf -->
+  <rect x="14" y="138" width="352" height="18" rx="9" fill="#4A2E1B" opacity="0.22"/>
+  <!-- Left & right wooden brackets -->
+  <path d="M46 136 L64 136 L64 156 Q64 160 58 160 L50 160 Q46 160 46 156 Z" fill="#5C3A21" stroke="#4A2E1B" stroke-width="3"/>
+  <path d="M316 136 L334 136 L334 156 Q334 160 328 160 L320 160 Q316 160 316 156 Z" fill="#5C3A21" stroke="#4A2E1B" stroke-width="3"/>
+
+  <!-- === BOOKS (Left) === -->
+  <!-- Tall Green Book -->
+  <rect x="30" y="34" width="24" height="86" rx="4" fill="#3D8B40" stroke="#4A2E1B" stroke-width="3"/>
+  <rect x="35" y="48" width="14" height="6" rx="2" fill="#8BC34A"/>
+  <rect x="35" y="98" width="14" height="6" rx="2" fill="#8BC34A"/>
+  <!-- Yellow Book -->
+  <rect x="56" y="44" width="22" height="76" rx="4" fill="#FFD52D" stroke="#4A2E1B" stroke-width="3"/>
+  <rect x="61" y="56" width="12" height="14" rx="2" fill="#F8F3E6" stroke="#4A2E1B" stroke-width="1.5"/>
+  <!-- Light Blue Book -->
+  <rect x="80" y="38" width="24" height="82" rx="4" fill="#4FC3F7" stroke="#4A2E1B" stroke-width="3"/>
+  <line x1="86" y1="52" x2="98" y2="52" stroke="#4A2E1B" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="86" y1="106" x2="98" y2="106" stroke="#4A2E1B" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Leaning Brown Book -->
+  <g transform="rotate(-11 116 120)">
+    <rect x="106" y="46" width="21" height="74" rx="4" fill="#EFE7D3" stroke="#4A2E1B" stroke-width="3"/>
+    <rect x="110" y="60" width="13" height="22" rx="2" fill="#F4B81D" stroke="#4A2E1B" stroke-width="1.5"/>
+  </g>
+
+  <!-- === POTTED PLANT (Center-Left) === -->
+  <!-- Foliage -->
+  <path d="M180 78 C162 66 154 44 166 34 C174 28 182 44 184 62 Z" fill="#3D8B40" stroke="#4A2E1B" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M190 78 C208 64 218 42 204 32 C196 26 188 44 186 62 Z" fill="#3D8B40" stroke="#4A2E1B" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M185 76 C176 52 178 24 186 18 C194 24 196 52 187 76 Z" fill="#8BC34A" stroke="#4A2E1B" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M174 82 C156 78 144 64 152 55 C160 48 172 64 178 76 Z" fill="#8BC34A" stroke="#4A2E1B" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M196 82 C214 78 226 64 218 55 C210 48 198 64 192 76 Z" fill="#8BC34A" stroke="#4A2E1B" stroke-width="3" stroke-linejoin="round"/>
+  <!-- Terracotta / Cream Pot -->
+  <path d="M161 84 L211 84 L204 120 L168 120 Z" fill="#F4B81D" stroke="#4A2E1B" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="157" y="76" width="58" height="11" rx="4" fill="#FFD52D" stroke="#4A2E1B" stroke-width="3"/>
+  <!-- Cute leaf highlight stripe -->
+  <line x1="168" y1="102" x2="204" y2="102" stroke="#4A2E1B" stroke-width="2" stroke-dasharray="4 4"/>
+
+  <!-- === HOURGLASS (Center-Right) === -->
+  <!-- Frame pillars -->
+  <line x1="242" y1="48" x2="242" y2="114" stroke="#5C3A21" stroke-width="3"/>
+  <line x1="282" y1="48" x2="282" y2="114" stroke="#5C3A21" stroke-width="3"/>
+  <!-- Glass bulbs -->
+  <path d="M247 50 L277 50 C277 68 267 77 262 81 C257 77 247 68 247 50 Z" fill="#CFEBF9" stroke="#4A2E1B" stroke-width="2.5"/>
+  <path d="M247 112 L277 112 C277 94 267 85 262 81 C257 85 247 94 247 112 Z" fill="#CFEBF9" stroke="#4A2E1B" stroke-width="2.5"/>
+  <!-- Warm sand inside -->
+  <path d="M252 62 L272 62 C270 71 265 76 262 79 C259 76 254 71 252 62 Z" fill="#F4B81D"/>
+  <path d="M250 110 L274 110 C273 102 267 96 262 93 C257 96 251 102 250 110 Z" fill="#FFD52D"/>
+  <line x1="262" y1="79" x2="262" y2="96" stroke="#F4B81D" stroke-width="2"/>
+  <!-- Top & bottom wood caps -->
+  <rect x="237" y="42" width="50" height="8" rx="3" fill="#5C3A21" stroke="#4A2E1B" stroke-width="3"/>
+  <rect x="237" y="112" width="50" height="8" rx="3" fill="#5C3A21" stroke="#4A2E1B" stroke-width="3"/>
+
+  <!-- === STAR CHAMPS TROPHY (Right) === -->
+  <!-- Handles -->
+  <path d="M312 52 C298 52 298 76 314 78" fill="none" stroke="#4A2E1B" stroke-width="3" stroke-linecap="round"/>
+  <path d="M348 52 C362 52 362 76 346 78" fill="none" stroke="#4A2E1B" stroke-width="3" stroke-linecap="round"/>
+  <!-- Cup body -->
+  <path d="M310 44 L350 44 L346 74 C345 86 338 92 330 92 C322 92 315 86 314 74 Z" fill="#FFD52D" stroke="#4A2E1B" stroke-width="3" stroke-linejoin="round"/>
+  <!-- Star emblem on cup -->
+  <polygon points="330,54 333,61 341,62 335,67 336,75 330,71 324,75 325,67 319,62 327,61" fill="#F8F3E6" stroke="#4A2E1B" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Stem & pedestal -->
+  <rect x="325" y="92" width="10" height="14" fill="#F4B81D" stroke="#4A2E1B" stroke-width="3"/>
+  <rect x="313" y="106" width="34" height="14" rx="3" fill="#5C3A21" stroke="#4A2E1B" stroke-width="3"/>
+  <rect x="320" y="111" width="20" height="4" rx="1" fill="#FFD52D"/>
+
+  <!-- === MAIN WOODEN SHELF PLANK === -->
+  <rect x="10" y="120" width="360" height="18" rx="7" fill="#5C3A21" stroke="#4A2E1B" stroke-width="3"/>
+  <!-- Highlight grain line -->
+  <line x1="22" y1="126" x2="180" y2="126" stroke="#8A5B37" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="205" y1="126" x2="345" y2="126" stroke="#8A5B37" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

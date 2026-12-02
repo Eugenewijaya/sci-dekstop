@@ -1,0 +1,188 @@
+import { Theme, PegCard, CareItemData } from "../theme.slint";
+
+// Widget 9: Alat & Ruang Terapi (1113, 612, 162x252) — Light Blue card + status summary + scrollable list
+export component HygieneTrackerWidget inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <string> summary-text: "Semua siap";
+    in property <int> summary-urgency: 2; // 0=red overdue, 1=yellow due soon, 2=green ok
+    in property <[CareItemData]> items: [];
+
+    callback open-hygiene-modal();
+
+    width: 162px * s;
+    height: 252px * s;
+    background: transparent;
+
+    PegCard {
+        s: root.s;
+        width: parent.width;
+        height: parent.height - 4px * s;
+        fill-color: Theme.blue-soft;
+
+        VerticalLayout {
+            // Light blue darker header strip
+            Rectangle {
+                height: 34px * s;
+                background: Theme.blue;
+
+                Rectangle {
+                    y: parent.height - max(1.5px, 2.5px * s);
+                    width: parent.width;
+                    height: max(1.5px, 2.5px * s);
+                    background: Theme.border;
+                }
+
+                Text {
+                    text: "ALAT & RUANG";
+                    color: Theme.brown-dark;
+                    font-family: Theme.font-display;
+                    font-size: 14.5px * s;
+                    font-weight: 700;
+                    letter-spacing: 0.7px * s;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    width: parent.width;
+                    height: parent.height;
+                }
+            }
+
+            VerticalLayout {
+                padding: 8px * s;
+                spacing: 6px * s;
+                vertical-stretch: 1;
+
+                // Compact status pill
+                Rectangle {
+                    height: 22px * s;
+                    border-radius: 8px * s;
+                    background: root.items.length == 0 ? Theme.cream-deep
+                        : (root.summary-urgency == 0 ? Theme.danger
+                        : (root.summary-urgency == 1 ? Theme.yellow : Theme.green));
+                    border-width: max(1.5px, 2px * s);
+                    border-color: Theme.border;
+
+                    Text {
+                        text: root.items.length == 0 ? "Belum diatur" : root.summary-text;
+                        color: root.items.length == 0 || root.summary-urgency == 1 ? Theme.brown-dark : Theme.cream-paper;
+                        font-family: Theme.font-body;
+                        font-size: 10.5px * s;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        width: parent.width;
+                        height: parent.height;
+                    }
+                }
+
+                // Scrollable nearest-due list
+                Flickable {
+                    vertical-stretch: 1;
+                    content-height: care-list.preferred-height;
+                    interactive: true;
+
+                    care-list := VerticalLayout {
+                        width: parent.width;
+                        alignment: start;
+                        spacing: 4px * s;
+
+                        if root.items.length == 0 : Rectangle {
+                            height: 112px * s;
+                            border-radius: 9px * s;
+                            background: #FFFDF7BB;
+                            border-width: max(1px, 1.5px * s);
+                            border-color: #B4CFE0;
+
+                            VerticalLayout {
+                                padding: 8px * s;
+                                alignment: center;
+
+                                Text {
+                                    text: "Belum ada daftar alat/ruang — klik tombol di bawah untuk mulai";
+                                    color: Theme.brown-muted;
+                                    font-family: Theme.font-body;
+                                    font-size: 10.5px * s;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+
+                        for item in root.items : Rectangle {
+                            height: 30px * s;
+                            border-radius: 7px * s;
+                            background: Theme.cream-paper;
+                            border-width: max(1px, 1.5px * s);
+                            border-color: #B4CFE0;
+
+                            HorizontalLayout {
+                                padding-left: 6px * s;
+                                padding-right: 6px * s;
+                                spacing: 5px * s;
+
+                                // Urgency dot (Merah / Kuning / Hijau)
+                                Rectangle {
+                                    width: 8px * s;
+                                    height: 8px * s;
+                                    y: (parent.height - self.height) / 2;
+                                    border-radius: 4px * s;
+                                    background: item.urgency == 0 ? Theme.danger
+                                        : (item.urgency == 1 ? Theme.yellow-deep : Theme.green);
+                                    border-width: 1px;
+                                    border-color: Theme.border;
+                                }
+
+                                Text {
+                                    horizontal-stretch: 1;
+                                    text: item.name;
+                                    color: Theme.brown-dark;
+                                    font-family: Theme.font-body;
+                                    font-size: 10.5px * s;
+                                    font-weight: 600;
+                                    vertical-alignment: center;
+                                    overflow: elide;
+                                }
+
+                                // VT323 countdown tag
+                                Text {
+                                    text: item.status-text;
+                                    color: item.urgency == 0 ? Theme.danger
+                                        : (item.urgency == 1 ? Theme.brown : Theme.green);
+                                    font-family: Theme.font-lcd;
+                                    font-size: 15px * s;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Button "Atur & Cek ›"
+                Rectangle {
+                    height: 28px * s;
+                    border-radius: 8px * s;
+                    background: open-ta.has-hover ? Theme.yellow-deep : Theme.yellow;
+                    border-width: max(1.5px, 2px * s);
+                    border-color: Theme.border;
+
+                    Text {
+                        text: "Atur & Cek ›";
+                        color: Theme.brown-dark;
+                        font-family: Theme.font-body;
+                        font-size: 11px * s;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        width: parent.width;
+                        height: parent.height;
+                    }
+
+                    open-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.open-hygiene-modal(); }
+                    }
+                }
+            }
+        }
+    }
+}

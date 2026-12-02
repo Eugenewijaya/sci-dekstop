@@ -1,0 +1,557 @@
+import "../assets/fonts/Oswald-Regular.ttf";
+import "../assets/fonts/Oswald-SemiBold.ttf";
+import "../assets/fonts/Oswald-Bold.ttf";
+import "../assets/fonts/Barlow-Regular.ttf";
+import "../assets/fonts/Barlow-SemiBold.ttf";
+import "../assets/fonts/Barlow-Bold.ttf";
+import "../assets/fonts/PermanentMarker-Regular.ttf";
+import "../assets/fonts/VT323-Regular.ttf";
+
+export struct TodoRow {
+    id: int,
+    text: string,
+    done: bool,
+}
+
+export struct StickyNoteData {
+    id: int,
+    text: string,
+    color-index: int,
+    x: float,
+    y: float,
+    rotation: int,
+}
+
+export struct PolaroidData {
+    slot: int,
+    caption: string,
+    has-custom: bool,
+    is-gif: bool,
+    photo: image,
+}
+
+export struct ScheduleSlotData {
+    id: int,
+    start: string,
+    end: string,
+    title: string,
+    detail: string,
+    is-break: bool,
+    is-active: bool,
+}
+
+export struct DeadlineData {
+    id: int,
+    title: string,
+    due-date: string,
+    badge: string,
+    urgency: int,
+    done: bool,
+}
+
+export struct CalendarCell {
+    day: int,
+    date-key: string,
+    in-month: bool,
+    is-today: bool,
+    is-selected: bool,
+    has-agenda: bool,
+}
+
+export struct AgendaRow {
+    id: int,
+    time: string,
+    text: string,
+}
+
+export struct CareItemData {
+    id: int,
+    name: string,
+    cycle-days: int,
+    last-done: string,
+    days-remaining: int,
+    status-text: string,
+    urgency: int,
+}
+
+export struct MiniCalCell {
+    day: int,
+    date-key: string,
+    in-month: bool,
+    is-selected: bool,
+    is-future: bool,
+    has-entry: bool,
+}
+
+export struct QuoteRow {
+    id: int,
+    text: string,
+}
+
+export struct DockItemData {
+    id: int,
+    label: string,
+    target: string,
+    icon-badge: string,
+    color-index: int,
+}
+
+export struct LyricRow {
+    text: string,
+    time-label: string,
+    is-active: bool,
+}
+
+export global Theme {
+    // 5 Core Star Champs Colors + Warm Shades
+    out property <color> cream: #F8F3E6;
+    out property <color> cream-deep: #EFE7D3;
+    out property <color> cream-paper: #FFFDF7;
+    out property <color> brown: #5C3A21;
+    out property <color> brown-dark: #3A2414;
+    out property <color> border: #4A2E1B;
+    out property <color> brown-muted: #7D5E47;
+
+    out property <color> green: #3D8B40;
+    out property <color> green-light: #8BC34A;
+    out property <color> green-soft: #DCEFD9;
+
+    out property <color> blue: #4FC3F7;
+    out property <color> blue-soft: #CFEBF9;
+
+    out property <color> yellow: #FFD52D;
+    out property <color> yellow-deep: #F4B81D;
+    out property <color> yellow-soft: #FFF4C2;
+
+    out property <color> break-bg: #E6DFD2;
+    out property <color> danger: #D94B3D;
+    out property <color> danger-soft: #FADBD8;
+    out property <color> lcd-bg: #1F1B17;
+    out property <color> lcd-text: #C5F277;
+    out property <color> lcd-amber: #FFD52D;
+
+    // Wallpaper Presets (0..3)
+    out property <color> preset-cream: #F8F3E6;
+    out property <color> preset-mustard: #E8B84B;
+    out property <color> preset-sky: #DCEFFB;
+    out property <color> preset-mint: #DFF2E1;
+
+    // Star Champs Cartoon Liquid-Glass Dock Tokens
+    out property <color> glass-fill: #FFFDF7D8;
+    out property <color> glass-specular: #FFFFFFB8;
+    out property <color> glass-inner: #F6EFE0CC;
+
+    // Shortcut Badge Colors
+    out property <color> coral: #FF8A65;
+    out property <color> coral-soft: #FFE0D6;
+    out property <color> lavender: #BA68C8;
+    out property <color> lavender-soft: #F3E5F5;
+
+    // Typography (100% Local Bundled .ttf)
+    out property <string> font-display: "Oswald";
+    out property <string> font-body: "Barlow";
+    out property <string> font-hand: "Permanent Marker";
+    out property <string> font-lcd: "VT323";
+}
+
+// Crisp Vector Checkmark (replaces missing Unicode U+2713)
+export component CheckIcon inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <color> icon-color: Theme.cream-paper;
+    width: 12px * s;
+    height: 12px * s;
+    background: transparent;
+
+    Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 16;
+        viewbox-height: 16;
+        stroke: root.icon-color;
+        stroke-width: max(1.8px, 2.5px * root.s);
+        MoveTo { x: 2.5; y: 8.5; }
+        LineTo { x: 6.5; y: 12.5; }
+        LineTo { x: 13.8; y: 3.8; }
+    }
+}
+
+// Crisp Vector 5-Point Star (replaces missing Unicode U+2605)
+export component StarIcon inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <color> fill-color: Theme.yellow;
+    in property <color> stroke-color: Theme.border;
+    width: 15px * s;
+    height: 15px * s;
+    background: transparent;
+
+    Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 20;
+        viewbox-height: 20;
+        fill: root.fill-color;
+        stroke: root.stroke-color;
+        stroke-width: max(1.2px, 1.8px * root.s);
+        MoveTo { x: 10.0; y: 1.4; }
+        LineTo { x: 12.6; y: 6.8; }
+        LineTo { x: 18.6; y: 7.5; }
+        LineTo { x: 14.1; y: 11.6; }
+        LineTo { x: 15.4; y: 17.6; }
+        LineTo { x: 10.0; y: 14.5; }
+        LineTo { x: 4.6; y: 17.6; }
+        LineTo { x: 5.9; y: 11.6; }
+        LineTo { x: 1.4; y: 7.5; }
+        LineTo { x: 7.4; y: 6.8; }
+        Close {}
+    }
+}
+
+// Crisp Vector Gear Icon (replaces missing Unicode U+2699)
+export component GearIcon inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <color> fill-color: Theme.cream-deep;
+    in property <color> stroke-color: Theme.border;
+    width: 15px * s;
+    height: 15px * s;
+    background: transparent;
+
+    // 8-tooth gear silhouette
+    Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 20;
+        viewbox-height: 20;
+        fill: root.fill-color;
+        stroke: root.stroke-color;
+        stroke-width: max(1.2px, 1.8px * root.s);
+        MoveTo { x: 8.6; y: 1.2; }
+        LineTo { x: 11.4; y: 1.2; }
+        LineTo { x: 12.0; y: 3.4; }
+        LineTo { x: 13.8; y: 4.2; }
+        LineTo { x: 15.7; y: 2.9; }
+        LineTo { x: 17.6; y: 4.8; }
+        LineTo { x: 16.3; y: 6.7; }
+        LineTo { x: 17.1; y: 8.5; }
+        LineTo { x: 19.2; y: 9.0; }
+        LineTo { x: 19.2; y: 11.4; }
+        LineTo { x: 17.1; y: 11.9; }
+        LineTo { x: 16.3; y: 13.6; }
+        LineTo { x: 17.6; y: 15.5; }
+        LineTo { x: 15.7; y: 17.4; }
+        LineTo { x: 13.8; y: 16.1; }
+        LineTo { x: 12.0; y: 16.9; }
+        LineTo { x: 11.4; y: 19.0; }
+        LineTo { x: 8.6; y: 19.0; }
+        LineTo { x: 8.0; y: 16.9; }
+        LineTo { x: 6.2; y: 16.1; }
+        LineTo { x: 4.3; y: 17.4; }
+        LineTo { x: 2.4; y: 15.5; }
+        LineTo { x: 3.7; y: 13.6; }
+        LineTo { x: 2.9; y: 11.9; }
+        LineTo { x: 0.8; y: 11.4; }
+        LineTo { x: 0.8; y: 9.0; }
+        LineTo { x: 2.9; y: 8.5; }
+        LineTo { x: 3.7; y: 6.7; }
+        LineTo { x: 2.4; y: 4.8; }
+        LineTo { x: 4.3; y: 2.9; }
+        LineTo { x: 6.2; y: 4.2; }
+        LineTo { x: 8.0; y: 3.4; }
+        Close {}
+    }
+
+    // Inner hub hole
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 5.5px * root.s;
+        height: 5.5px * root.s;
+        border-radius: 3px * root.s;
+        background: Theme.cream-paper;
+        border-width: max(1px, 1.4px * root.s);
+        border-color: root.stroke-color;
+    }
+}
+
+// Crisp Vector Play Triangle (replaces missing Unicode U+25B6)
+export component PlayIcon inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <color> fill-color: Theme.brown-dark;
+    width: 12px * s;
+    height: 12px * s;
+    background: transparent;
+
+    Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 14;
+        viewbox-height: 14;
+        fill: root.fill-color;
+        MoveTo { x: 3.0; y: 2.0; }
+        LineTo { x: 12.5; y: 7.0; }
+        LineTo { x: 3.0; y: 12.0; }
+        Close {}
+    }
+}
+
+// Crisp Vector Pause Bars (pure Rectangles, zero missing Unicode glyphs)
+export component PauseIcon inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <color> fill-color: Theme.brown-dark;
+    width: 12px * s;
+    height: 12px * s;
+    background: transparent;
+
+    Rectangle {
+        x: 2.2px * root.s;
+        y: 1.8px * root.s;
+        width: 2.8px * root.s;
+        height: 8.4px * root.s;
+        border-radius: 1px * root.s;
+        background: root.fill-color;
+    }
+
+    Rectangle {
+        x: 7.0px * root.s;
+        y: 1.8px * root.s;
+        width: 2.8px * root.s;
+        height: 8.4px * root.s;
+        border-radius: 1px * root.s;
+        background: root.fill-color;
+    }
+}
+
+// Crisp Vector Music Note Icon (pure Rectangles — beamed eighth notes, zero missing Unicode glyphs)
+export component MusicNoteIcon inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <color> fill-color: Theme.yellow;
+    in property <color> stroke-color: Theme.border;
+    width: 18px * s;
+    height: 18px * s;
+    background: transparent;
+
+    // Left vertical stem
+    Rectangle {
+        x: 6.0px * root.s;
+        y: 2.2px * root.s;
+        width: 2.3px * root.s;
+        height: 11.4px * root.s;
+        border-radius: 1px * root.s;
+        background: root.stroke-color;
+    }
+
+    // Right vertical stem
+    Rectangle {
+        x: 14.0px * root.s;
+        y: 1.6px * root.s;
+        width: 2.3px * root.s;
+        height: 10.8px * root.s;
+        border-radius: 1px * root.s;
+        background: root.stroke-color;
+    }
+
+    // Top beamed crossbar connecting both stems
+    Rectangle {
+        x: 6.0px * root.s;
+        y: 1.2px * root.s;
+        width: 10.3px * root.s;
+        height: 4.0px * root.s;
+        border-radius: 1.5px * root.s;
+        background: root.fill-color;
+        border-width: max(1px, 1.5px * root.s);
+        border-color: root.stroke-color;
+    }
+
+    // Left notehead
+    Rectangle {
+        x: 1.5px * root.s;
+        y: 11.4px * root.s;
+        width: 6.8px * root.s;
+        height: 5.2px * root.s;
+        border-radius: 2.6px * root.s;
+        background: root.fill-color;
+        border-width: max(1px, 1.5px * root.s);
+        border-color: root.stroke-color;
+    }
+
+    // Right notehead (slightly elevated for lively musical silhouette)
+    Rectangle {
+        x: 9.5px * root.s;
+        y: 10.0px * root.s;
+        width: 6.8px * root.s;
+        height: 5.2px * root.s;
+        border-radius: 2.6px * root.s;
+        background: root.fill-color;
+        border-width: max(1px, 1.5px * root.s);
+        border-color: root.stroke-color;
+    }
+}
+
+// Reusable tactile Star Champs toggle switch
+export component CartoonSwitch inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <bool> checked: true;
+    in property <string> label: "";
+    in property <string> subtitle: "";
+    callback toggled(bool);
+
+    height: root.subtitle != "" ? 46px * s : 34px * s;
+    border-radius: 10px * s;
+    background: sw-ta.has-hover ? Theme.cream-deep : Theme.cream;
+    border-width: max(1.5px, 2px * s);
+    border-color: Theme.border;
+
+    HorizontalLayout {
+        padding-left: 12px * s;
+        padding-right: 10px * s;
+        spacing: 10px * s;
+        alignment: space-between;
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 1px * s;
+
+            Text {
+                text: root.label;
+                color: Theme.brown-dark;
+                font-family: Theme.font-body;
+                font-size: 12.5px * s;
+                font-weight: 700;
+                overflow: elide;
+            }
+
+            if root.subtitle != "" : Text {
+                text: root.subtitle;
+                color: Theme.brown-muted;
+                font-family: Theme.font-body;
+                font-size: 10.5px * s;
+                font-weight: 500;
+                overflow: elide;
+            }
+        }
+
+        // Pill track + sliding knob
+        Rectangle {
+            width: 44px * s;
+            height: 24px * s;
+            y: (parent.height - self.height) / 2;
+            border-radius: 12px * s;
+            background: root.checked ? Theme.green : #CFC4B0;
+            border-width: max(1.5px, 2px * s);
+            border-color: Theme.border;
+
+            Rectangle {
+                x: root.checked ? 22px * root.s : 2px * root.s;
+                y: (parent.height - self.height) / 2;
+                width: 18px * root.s;
+                height: 18px * root.s;
+                border-radius: 9px * root.s;
+                background: root.checked ? Theme.yellow : Theme.cream-paper;
+                border-width: max(1px, 1.5px * root.s);
+                border-color: Theme.border;
+            }
+        }
+    }
+
+    sw-ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.toggled(!root.checked); }
+    }
+}
+
+// Reusable tactile pegboard card with 3px border and solid 0 4px 0 offset shadow
+export component PegCard inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <color> fill-color: Theme.cream;
+    in property <length> radius: 18px * s;
+    in property <length> shadow-offset: 4px * s;
+    background: transparent;
+
+    // Solid print offset shadow
+    Rectangle {
+        x: 0px;
+        y: root.shadow-offset;
+        width: root.width;
+        height: root.height;
+        border-radius: root.radius;
+        background: Theme.border;
+    }
+
+    // Main bordered surface
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        border-radius: root.radius;
+        background: root.fill-color;
+        border-width: max(2px, 3px * root.s);
+        border-color: Theme.border;
+        clip: true;
+
+        @children
+    }
+}
+
+// Reusable tactile Star Champs button with solid press feel
+export component TactileButton inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <string> label: "";
+    in property <color> bg: Theme.yellow;
+    in property <color> fg: Theme.brown-dark;
+    in property <length> font-sz: 13px * s;
+    in property <string> font-fam: Theme.font-body;
+    in property <int> font-wt: 700;
+    in property <bool> enabled: true;
+    in property <length> radius: 10px * s;
+    callback clicked();
+
+    background: transparent;
+
+    // Shadow layer
+    Rectangle {
+        x: 0px;
+        y: ta.pressed && root.enabled ? 1px * root.s : 3px * root.s;
+        width: root.width;
+        height: root.height - 3px * root.s;
+        border-radius: root.radius;
+        background: Theme.border;
+    }
+
+    Rectangle {
+        x: 0px;
+        y: ta.pressed && root.enabled ? 2px * root.s : 0px;
+        width: root.width;
+        height: root.height - 3px * root.s;
+        border-radius: root.radius;
+        background: !root.enabled ? Theme.cream-deep : (ta.has-hover ? root.bg.darker(0.06) : root.bg);
+        border-width: max(1.5px, 2.5px * root.s);
+        border-color: Theme.border;
+
+        Text {
+            text: root.label;
+            color: root.enabled ? root.fg : Theme.brown-muted;
+            font-family: root.font-fam;
+            font-size: root.font-sz;
+            font-weight: root.font-wt;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            width: parent.width;
+            height: parent.height;
+        }
+    }
+
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}

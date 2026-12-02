@@ -1,0 +1,487 @@
+import { Theme, PegCard, TactileButton, DockItemData } from "../theme.slint";
+
+// Modal: Kelola & Tambah Pintasan Cartoon Liquid-Glass Dock
+export component ShortcutModal inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <bool> open: false;
+    in property <[DockItemData]> shortcuts: [];
+
+    in-out property <string> draft-label: "";
+    in-out property <string> draft-target: "";
+    in-out property <string> draft-badge: "";
+    in-out property <int> draft-color: 0;
+
+    callback close();
+    callback pick-shortcut-file();
+    callback pick-shortcut-folder();
+    callback add-shortcut(string, string, string, int);
+    callback launch-shortcut(int);
+    callback delete-shortcut(int);
+
+    visible: root.open;
+    width: 100%;
+    height: 100%;
+    background: #3A241488;
+
+    TouchArea {
+        clicked => { root.close(); }
+    }
+
+    PegCard {
+        s: root.s;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 780px * s;
+        height: 610px * s;
+        fill-color: Theme.cream-paper;
+
+        TouchArea {}
+
+        VerticalLayout {
+            // Warm Yellow Header
+            Rectangle {
+                height: 54px * s;
+                background: Theme.yellow;
+
+                Rectangle {
+                    y: parent.height - max(2px, 3px * s);
+                    width: parent.width;
+                    height: max(2px, 3px * s);
+                    background: Theme.border;
+                }
+
+                HorizontalLayout {
+                    padding-left: 20px * s;
+                    padding-right: 16px * s;
+                    alignment: space-between;
+
+                    Text {
+                        text: "PINTASAN DOCK — APLIKASI, FILE, FOLDER & WEB";
+                        color: Theme.brown-dark;
+                        font-family: Theme.font-display;
+                        font-size: 20px * s;
+                        font-weight: 700;
+                        letter-spacing: 0.8px * s;
+                        vertical-alignment: center;
+                    }
+
+                    TactileButton {
+                        s: root.s;
+                        width: 96px * s;
+                        height: 32px * s;
+                        y: (parent.height - self.height) / 2;
+                        label: "Tutup (Esc)";
+                        bg: Theme.cream-paper;
+                        fg: Theme.brown-dark;
+                        font-sz: 12px * s;
+                        clicked => { root.close(); }
+                    }
+                }
+            }
+
+            // Existing Shortcuts List
+            Flickable {
+                vertical-stretch: 1;
+                content-height: sc-list.preferred-height + 20px * s;
+                interactive: true;
+
+                sc-list := VerticalLayout {
+                    x: 18px * s;
+                    y: 12px * s;
+                    width: parent.width - 36px * s;
+                    spacing: 8px * s;
+                    alignment: start;
+
+                    Text {
+                        text: "DAFTAR PINTASAN AKTIF DI DOCK (" + root.shortcuts.length + ")";
+                        color: Theme.brown-muted;
+                        font-family: Theme.font-display;
+                        font-size: 12.5px * s;
+                        font-weight: 700;
+                        letter-spacing: 0.6px * s;
+                    }
+
+                    if root.shortcuts.length == 0 : Rectangle {
+                        height: 86px * s;
+                        border-radius: 12px * s;
+                        background: Theme.cream;
+                        border-width: max(1.5px, 2px * s);
+                        border-color: #D8CCB8;
+
+                        VerticalLayout {
+                            padding: 14px * s;
+                            spacing: 4px * s;
+                            alignment: center;
+
+                            Text {
+                                text: "Belum ada pintasan khusus di Dock.";
+                                color: Theme.brown-dark;
+                                font-family: Theme.font-body;
+                                font-size: 13px * s;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                            }
+
+                            Text {
+                                text: "Tambahkan aplikasi (.exe), dokumen kerja, folder materi terapi, atau link web favorit di bawah.";
+                                color: Theme.brown-muted;
+                                font-family: Theme.font-body;
+                                font-size: 11.5px * s;
+                                horizontal-alignment: center;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+
+                    for item in root.shortcuts : Rectangle {
+                        height: 50px * s;
+                        border-radius: 10px * s;
+                        background: Theme.cream;
+                        border-width: max(1.5px, 2px * s);
+                        border-color: Theme.border;
+
+                        HorizontalLayout {
+                            padding-left: 10px * s;
+                            padding-right: 10px * s;
+                            spacing: 10px * s;
+
+                            // Badge Preview
+                            Rectangle {
+                                width: 36px * s;
+                                height: 36px * s;
+                                y: (parent.height - self.height) / 2;
+                                border-radius: 10px * s;
+                                background: item.color-index == 0 ? Theme.yellow
+                                    : (item.color-index == 1 ? Theme.blue
+                                    : (item.color-index == 2 ? Theme.green-light
+                                    : (item.color-index == 3 ? Theme.coral
+                                    : (item.color-index == 4 ? Theme.lavender : Theme.cream-paper))));
+                                border-width: max(1.5px, 2px * s);
+                                border-color: Theme.border;
+
+                                Text {
+                                    text: item.icon-badge != "" ? item.icon-badge : "APP";
+                                    color: Theme.brown-dark;
+                                    font-family: Theme.font-display;
+                                    font-size: 12px * s;
+                                    font-weight: 700;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                    width: parent.width;
+                                    height: parent.height;
+                                }
+                            }
+
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                alignment: center;
+                                spacing: 2px * s;
+
+                                Text {
+                                    text: item.label;
+                                    color: Theme.brown-dark;
+                                    font-family: Theme.font-body;
+                                    font-size: 13px * s;
+                                    font-weight: 700;
+                                    overflow: elide;
+                                }
+
+                                Text {
+                                    text: item.target;
+                                    color: Theme.brown-muted;
+                                    font-family: Theme.font-body;
+                                    font-size: 11px * s;
+                                    overflow: elide;
+                                }
+                            }
+
+                            TactileButton {
+                                s: root.s;
+                                width: 68px * s;
+                                height: 32px * s;
+                                y: (parent.height - self.height) / 2;
+                                label: "Buka";
+                                bg: Theme.blue-soft;
+                                fg: Theme.brown-dark;
+                                font-sz: 11.5px * s;
+                                clicked => { root.launch-shortcut(item.id); }
+                            }
+
+                            Rectangle {
+                                width: 28px * s;
+                                height: 28px * s;
+                                y: (parent.height - self.height) / 2;
+                                border-radius: 7px * s;
+                                background: rm-sc.has-hover ? Theme.danger : Theme.cream-paper;
+                                border-width: max(1px, 1.5px * s);
+                                border-color: Theme.border;
+
+                                Text {
+                                    text: "×";
+                                    color: rm-sc.has-hover ? Theme.cream-paper : Theme.brown-dark;
+                                    font-size: 15px * s;
+                                    font-weight: 700;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                    width: parent.width;
+                                    height: parent.height;
+                                }
+
+                                rm-sc := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.delete-shortcut(item.id); }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Divider
+            Rectangle {
+                height: max(2px, 2.5px * s);
+                background: Theme.border;
+            }
+
+            // Add New Shortcut Form
+            Rectangle {
+                height: 214px * s;
+                background: Theme.cream;
+
+                VerticalLayout {
+                    padding: 14px * s;
+                    spacing: 10px * s;
+
+                    Text {
+                        text: "TAMBAH PINTASAN BARU KE DOCK";
+                        color: Theme.brown-dark;
+                        font-family: Theme.font-display;
+                        font-size: 13.5px * s;
+                        font-weight: 700;
+                        letter-spacing: 0.6px * s;
+                    }
+
+                    // Row 1: Path / URL + Browse File / Folder
+                    HorizontalLayout {
+                        height: 36px * s;
+                        spacing: 8px * s;
+
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            border-radius: 8px * s;
+                            background: Theme.cream-paper;
+                            border-width: max(1.5px, 2px * s);
+                            border-color: Theme.border;
+
+                            Text {
+                                visible: root.draft-target == "";
+                                x: 10px * s;
+                                text: "Path aplikasi (.exe), file, folder, atau https://...";
+                                color: Theme.brown-muted;
+                                font-family: Theme.font-body;
+                                font-size: 12px * s;
+                                vertical-alignment: center;
+                                height: parent.height;
+                            }
+
+                            TextInput {
+                                x: 10px * s;
+                                width: parent.width - 18px * s;
+                                height: parent.height;
+                                text <=> root.draft-target;
+                                color: Theme.brown-dark;
+                                font-family: Theme.font-body;
+                                font-size: 12px * s;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                                single-line: true;
+                            }
+                        }
+
+                        TactileButton {
+                            s: root.s;
+                            width: 118px * s;
+                            height: 36px * s;
+                            label: "Pilih File/.exe";
+                            bg: Theme.blue-soft;
+                            fg: Theme.brown-dark;
+                            font-sz: 11.5px * s;
+                            clicked => { root.pick-shortcut-file(); }
+                        }
+
+                        TactileButton {
+                            s: root.s;
+                            width: 108px * s;
+                            height: 36px * s;
+                            label: "Pilih Folder";
+                            bg: Theme.cream-paper;
+                            fg: Theme.brown-dark;
+                            font-sz: 11.5px * s;
+                            clicked => { root.pick-shortcut-folder(); }
+                        }
+                    }
+
+                    // Row 2: Label + Short Badge (1-3 chars)
+                    HorizontalLayout {
+                        height: 36px * s;
+                        spacing: 8px * s;
+
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            border-radius: 8px * s;
+                            background: Theme.cream-paper;
+                            border-width: max(1.5px, 2px * s);
+                            border-color: Theme.border;
+
+                            Text {
+                                visible: root.draft-label == "";
+                                x: 10px * s;
+                                text: "Nama tampilan (misal: Chrome, Folder Asesmen, Canva)...";
+                                color: Theme.brown-muted;
+                                font-family: Theme.font-body;
+                                font-size: 12px * s;
+                                vertical-alignment: center;
+                                height: parent.height;
+                            }
+
+                            TextInput {
+                                x: 10px * s;
+                                width: parent.width - 18px * s;
+                                height: parent.height;
+                                text <=> root.draft-label;
+                                color: Theme.brown-dark;
+                                font-family: Theme.font-body;
+                                font-size: 12.5px * s;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                                single-line: true;
+                            }
+                        }
+
+                        Text {
+                            text: "Teks Ikon:";
+                            color: Theme.brown-dark;
+                            font-family: Theme.font-body;
+                            font-size: 12px * s;
+                            font-weight: 700;
+                            vertical-alignment: center;
+                        }
+
+                        Rectangle {
+                            width: 78px * s;
+                            border-radius: 8px * s;
+                            background: Theme.cream-paper;
+                            border-width: max(1.5px, 2px * s);
+                            border-color: Theme.border;
+
+                            Text {
+                                visible: root.draft-badge == "";
+                                text: "APP";
+                                color: Theme.brown-muted;
+                                font-family: Theme.font-display;
+                                font-size: 13px * s;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                                width: parent.width;
+                                height: parent.height;
+                            }
+
+                            TextInput {
+                                x: 6px * s;
+                                width: parent.width - 12px * s;
+                                height: parent.height;
+                                text <=> root.draft-badge;
+                                color: Theme.brown-dark;
+                                font-family: Theme.font-display;
+                                font-size: 13.5px * s;
+                                font-weight: 700;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                                single-line: true;
+                            }
+                        }
+                    }
+
+                    // Row 3: Cartoon Badge Color Picker + Save Button
+                    HorizontalLayout {
+                        height: 38px * s;
+                        spacing: 8px * s;
+                        alignment: space-between;
+
+                        HorizontalLayout {
+                            spacing: 6px * s;
+                            alignment: start;
+
+                            Text {
+                                text: "Warna Ikon:";
+                                color: Theme.brown-dark;
+                                font-family: Theme.font-body;
+                                font-size: 12px * s;
+                                font-weight: 700;
+                                vertical-alignment: center;
+                            }
+
+                            for sw[cidx] in [
+                                { swatch: Theme.yellow, nm: "Kuning" },
+                                { swatch: Theme.blue, nm: "Biru" },
+                                { swatch: Theme.green-light, nm: "Hijau" },
+                                { swatch: Theme.coral, nm: "Koral" },
+                                { swatch: Theme.lavender, nm: "Ungu" },
+                                { swatch: Theme.cream-paper, nm: "Krem" },
+                            ] : Rectangle {
+                                width: 62px * s;
+                                height: 30px * s;
+                                y: 4px * s;
+                                border-radius: 8px * s;
+                                background: sw.swatch;
+                                border-width: root.draft-color == cidx ? max(2px, 3px * s) : max(1px, 1.5px * s);
+                                border-color: root.draft-color == cidx ? Theme.brown-dark : Theme.border;
+
+                                Text {
+                                    text: root.draft-color == cidx ? ("• " + sw.nm) : sw.nm;
+                                    color: Theme.brown-dark;
+                                    font-family: Theme.font-body;
+                                    font-size: 10.5px * s;
+                                    font-weight: 700;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                    width: parent.width;
+                                    height: parent.height;
+                                }
+
+                                TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { root.draft-color = cidx; }
+                                }
+                            }
+                        }
+
+                        TactileButton {
+                            s: root.s;
+                            width: 162px * s;
+                            height: 38px * s;
+                            label: "+ Simpan ke Dock";
+                            bg: Theme.green;
+                            fg: Theme.cream-paper;
+                            font-sz: 12.5px * s;
+                            enabled: root.draft-target != "";
+                            clicked => {
+                                if (root.draft-target != "") {
+                                    root.add-shortcut(
+                                        root.draft-label != "" ? root.draft-label : "Pintasan",
+                                        root.draft-target,
+                                        root.draft-badge != "" ? root.draft-badge : "APP",
+                                        root.draft-color
+                                    );
+                                    root.draft-label = "";
+                                    root.draft-target = "";
+                                    root.draft-badge = "";
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,386 @@
+import { Theme, DockItemData, GearIcon, MusicNoteIcon } from "../theme.slint";
+
+component DockTooltipPill inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <string> text-label: "";
+    in property <bool> shown: false;
+
+    visible: root.shown && root.text-label != "";
+    width: max(68px * s, tip-txt.preferred-width + 20px * s);
+    height: 24px * s;
+    border-radius: 12px * s;
+    background: Theme.brown-dark;
+    border-width: max(1.5px, 2px * s);
+    border-color: Theme.yellow;
+
+    tip-txt := Text {
+        text: root.text-label;
+        color: Theme.cream-paper;
+        font-family: Theme.font-body;
+        font-size: 11px * s;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        width: parent.width;
+        height: parent.height;
+    }
+}
+
+component DockTileSlot inherits Rectangle {
+    in property <float> k: 1.0;
+    in property <string> label: "";
+    in property <color> tile-bg: Theme.yellow;
+    in property <bool> show-delete: false;
+
+    callback clicked();
+    callback delete-clicked();
+
+    property <bool> hovered: main-ta.has-hover || del-ta.has-hover;
+    property <length> base-sz: 44px * k;
+    property <length> active-sz: root.hovered ? 52px * k : 44px * k;
+    property <length> lift-y: main-ta.pressed ? -2px * k : (root.hovered ? -10px * k : 0px);
+
+    width: 52px * k;
+    height: 56px * k;
+    background: transparent;
+
+    // Floating tooltip pill above tile when hovered
+    DockTooltipPill {
+        s: root.k;
+        text-label: root.label;
+        shown: root.hovered;
+        x: (parent.width - self.width) / 2;
+        y: -30px * root.k;
+    }
+
+    // Solid cartoon shadow underneath tile
+    Rectangle {
+        x: (parent.width - tile-box.width) / 2;
+        y: (parent.height - tile-box.height) / 2 + root.lift-y + (main-ta.pressed ? 1.5px * root.k : 3.5px * root.k);
+        width: tile-box.width;
+        height: tile-box.height;
+        border-radius: 14px * root.k;
+        background: Theme.border;
+    }
+
+    // Animated Cartoon Liquid-Tile Body
+    tile-box := Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2 + root.lift-y;
+        width: root.active-sz;
+        height: root.active-sz;
+        border-radius: 14px * root.k;
+        background: root.tile-bg;
+        border-width: max(2px, 2.5px * root.k);
+        border-color: Theme.border;
+        clip: true;
+
+        animate width, height { duration: 120ms; easing: ease-out; }
+        animate y { duration: 130ms; easing: ease-out; }
+
+        // Top glossy cartoon specular shine inside tile
+        Rectangle {
+            x: 5px * root.k;
+            y: 3px * root.k;
+            width: parent.width - 10px * root.k;
+            height: 8px * root.k;
+            border-radius: 4px * root.k;
+            background: #FFFFFF70;
+        }
+
+        @children
+    }
+
+    main-ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    // Tiny hover delete button for dynamic user shortcuts
+    Rectangle {
+        visible: root.show-delete && root.hovered;
+        x: parent.width - 16px * root.k;
+        y: root.lift-y - 2px * root.k;
+        width: 18px * root.k;
+        height: 18px * root.k;
+        border-radius: 9px * root.k;
+        background: del-ta.has-hover ? Theme.danger : Theme.cream-paper;
+        border-width: max(1px, 1.5px * root.k);
+        border-color: Theme.border;
+
+        Text {
+            text: "×";
+            color: del-ta.has-hover ? Theme.cream-paper : Theme.brown-dark;
+            font-family: Theme.font-body;
+            font-size: 12px * root.k;
+            font-weight: 700;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            width: parent.width;
+            height: parent.height;
+        }
+
+        del-ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.delete-clicked(); }
+        }
+    }
+}
+
+// Star Champs Cartoon Liquid-Glass Dock (Bottom-Center)
+export component CartoonDock inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <int> dock-size: 1; // 0=Kecil, 1=Sedang, 2=Besar
+    in property <[DockItemData]> shortcuts: [];
+    in property <bool> media-playing: false;
+
+    callback open-journal();
+    callback open-lyrics-modal();
+    callback open-settings();
+    callback open-shortcut-modal();
+    callback launch-shortcut(int);
+    callback delete-shortcut(int);
+
+    property <float> ds: root.dock-size == 0 ? 0.85 : (root.dock-size == 2 ? 1.14 : 1.0);
+    property <float> k: root.s * root.ds;
+    property <length> bar-height: 64px * k;
+    property <length> top-headroom: 32px * k;
+
+    width: clamp(dock-row.preferred-width + 52px * k, 298px * k, 1460px * k);
+    height: root.bar-height + root.top-headroom + 6px * k;
+    background: transparent;
+
+    // 1. Solid Star Champs Cartoon Offset Shadow
+    Rectangle {
+        x: 0px;
+        y: root.top-headroom + 5px * k;
+        width: parent.width;
+        height: root.bar-height;
+        border-radius: 24px * k;
+        background: Theme.border;
+    }
+
+    // 2. Translucent Warm-Cream Frosted Liquid-Glass Shell
+    Rectangle {
+        x: 0px;
+        y: root.top-headroom;
+        width: parent.width;
+        height: root.bar-height;
+        border-radius: 24px * k;
+        background: Theme.glass-fill;
+        border-width: max(2px, 3px * root.s);
+        border-color: Theme.border;
+
+        // Warm subtle bottom glass refraction band
+        Rectangle {
+            x: 6px * k;
+            y: parent.height - 18px * k;
+            width: parent.width - 12px * k;
+            height: 13px * k;
+            border-radius: 9px * k;
+            background: #EDE1C577;
+        }
+
+        // Glossy Top Liquid Specular Highlight Bar
+        Rectangle {
+            x: 16px * k;
+            y: 5px * k;
+            width: parent.width - 32px * k;
+            height: 11px * k;
+            border-radius: 6px * k;
+            background: Theme.glass-specular;
+
+            // Extra bright cartoon liquid glint on left
+            Rectangle {
+                x: 8px * k;
+                y: 2px * k;
+                width: 26px * k;
+                height: 5px * k;
+                border-radius: 3px * k;
+                background: #FFFFFFEE;
+            }
+        }
+
+        // Left & Right Star Champs Pegboard Gold Corner Rivets
+        Rectangle {
+            x: 8px * k;
+            y: (parent.height - self.height) / 2;
+            width: 7px * k;
+            height: 7px * k;
+            border-radius: 4px * k;
+            background: Theme.yellow;
+            border-width: max(1px, 1.5px * root.s);
+            border-color: Theme.border;
+        }
+        Rectangle {
+            x: parent.width - 15px * k;
+            y: (parent.height - self.height) / 2;
+            width: 7px * k;
+            height: 7px * k;
+            border-radius: 4px * k;
+            background: Theme.yellow;
+            border-width: max(1px, 1.5px * root.s);
+            border-color: Theme.border;
+        }
+    }
+
+    // 3. Interactive Dock Icons Row (unclipped so hover bounce pops above glass rim!)
+    dock-row := HorizontalLayout {
+        x: 0px;
+        y: root.top-headroom + (root.bar-height - 56px * k) / 2;
+        width: parent.width;
+        height: 56px * k;
+        spacing: 7px * k;
+        alignment: center;
+
+        // Built-in 1: Jurnal Observasi
+        DockTileSlot {
+            k: root.k;
+            label: "Jurnal Observasi";
+            tile-bg: Theme.brown;
+            clicked => { root.open-journal(); }
+
+            // Mini leather notebook vector emblem
+            Rectangle {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                width: 24px * root.k;
+                height: 28px * root.k;
+                border-radius: 4px * root.k;
+                background: Theme.cream-paper;
+                border-width: max(1.2px, 1.8px * root.k);
+                border-color: Theme.border;
+
+                Rectangle {
+                    x: 0px;
+                    y: 0px;
+                    width: 5px * root.k;
+                    height: parent.height;
+                    background: Theme.yellow;
+                }
+                Rectangle {
+                    x: 8px * root.k;
+                    y: 8px * root.k;
+                    width: 11px * root.k;
+                    height: 2px * root.k;
+                    background: Theme.brown;
+                }
+                Rectangle {
+                    x: 8px * root.k;
+                    y: 13px * root.k;
+                    width: 9px * root.k;
+                    height: 2px * root.k;
+                    background: Theme.brown-muted;
+                }
+            }
+        }
+
+        // Built-in 2: Musik / Lirik Sinkron
+        DockTileSlot {
+            k: root.k;
+            label: "Musik / Lirik";
+            tile-bg: Theme.yellow;
+            clicked => { root.open-lyrics-modal(); }
+
+            MusicNoteIcon {
+                s: root.k * 1.35;
+                fill-color: Theme.blue;
+                stroke-color: Theme.border;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+            }
+
+            // Lit green playback indicator dot when music is actively playing
+            Rectangle {
+                visible: root.media-playing;
+                x: parent.width - 11px * root.k;
+                y: parent.height - 11px * root.k;
+                width: 7px * root.k;
+                height: 7px * root.k;
+                border-radius: 3.5px * root.k;
+                background: Theme.green-light;
+                border-width: max(1px, 1.3px * root.k);
+                border-color: Theme.border;
+            }
+        }
+
+        // Built-in 3: Pengaturan Meja
+        DockTileSlot {
+            k: root.k;
+            label: "Pengaturan Meja";
+            tile-bg: Theme.blue-soft;
+            clicked => { root.open-settings(); }
+
+            GearIcon {
+                s: root.k * 1.5;
+                fill-color: Theme.blue;
+                stroke-color: Theme.border;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+            }
+        }
+
+        // Cartoon Glass Divider
+        Rectangle {
+            width: 10px * root.k;
+            height: 56px * root.k;
+            background: transparent;
+
+            Rectangle {
+                x: (parent.width - self.width) / 2;
+                y: 11px * root.k;
+                width: max(2px, 2.5px * root.k);
+                height: 34px * root.k;
+                border-radius: 2px * root.k;
+                background: #4A2E1B55;
+            }
+        }
+
+        // User Custom Shortcuts
+        for sc in root.shortcuts : DockTileSlot {
+            k: root.k;
+            label: sc.label;
+            show-delete: true;
+            tile-bg: sc.color-index == 0 ? Theme.yellow
+                : (sc.color-index == 1 ? Theme.blue
+                : (sc.color-index == 2 ? Theme.green-light
+                : (sc.color-index == 3 ? Theme.coral
+                : (sc.color-index == 4 ? Theme.lavender : Theme.cream-paper))));
+            clicked => { root.launch-shortcut(sc.id); }
+            delete-clicked => { root.delete-shortcut(sc.id); }
+
+            Text {
+                text: sc.icon-badge != "" ? sc.icon-badge : "APP";
+                color: Theme.brown-dark;
+                font-family: Theme.font-display;
+                font-size: 14px * root.k;
+                font-weight: 700;
+                letter-spacing: 0.4px * root.k;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                width: parent.width;
+                height: parent.height;
+            }
+        }
+
+        // Add Shortcut (+) Button
+        DockTileSlot {
+            k: root.k;
+            label: "Tambah Pintasan (+)";
+            tile-bg: Theme.green-soft;
+            clicked => { root.open-shortcut-modal(); }
+
+            Text {
+                text: "+";
+                color: Theme.green;
+                font-family: Theme.font-display;
+                font-size: 26px * root.k;
+                font-weight: 700;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                width: parent.width;
+                height: parent.height;
+            }
+        }
+    }
+}

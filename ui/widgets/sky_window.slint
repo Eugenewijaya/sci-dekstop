@@ -1,0 +1,203 @@
+import { Theme } from "../theme.slint";
+
+// Widget 12: Jendela Langit (1300, 548, 270x354) — Arched sky frame, sun/moon arc, striped ocean, caption
+export component SkyWindowWidget inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <int> sky-phase: 1; // 0=Subuh, 1=Siang, 2=Senja, 3=Malam
+    in property <float> sky-progress: 0.5; // 0.0..1.0 across the sky arc
+    in property <string> caption: "Langit cerah, semangat mendampingi";
+
+    width: 270px * s;
+    height: 340px * s;
+    background: transparent;
+
+    property <color> sky-top: sky-phase == 0 ? #5B6B9E
+        : (sky-phase == 1 ? #4FC3F7
+        : (sky-phase == 2 ? #5C3A21 : #1D2642));
+
+    property <color> sky-bottom: sky-phase == 0 ? #F8D49D
+        : (sky-phase == 1 ? #CFEBF9
+        : (sky-phase == 2 ? #FFD52D : #3A4B78));
+
+    property <color> sea-color: sky-phase == 3 ? #18233C
+        : (sky-phase == 2 ? #4A3528 : #299FD9);
+
+    property <length> orb-x: 28px * s + root.sky-progress * 184px * s;
+    property <float> arc-peak: 1.0 - (4.0 * (root.sky-progress - 0.5) * (root.sky-progress - 0.5));
+    property <length> orb-y: 122px * s - arc-peak * 76px * s;
+
+    // Shadow behind arched wooden frame
+    Rectangle {
+        x: 0px;
+        y: 6px * s;
+        width: parent.width;
+        height: parent.height - 6px * s;
+        border-top-left-radius: 135px * s;
+        border-top-right-radius: 135px * s;
+        border-bottom-left-radius: 20px * s;
+        border-bottom-right-radius: 20px * s;
+        background: Theme.border;
+    }
+
+    // Outer Wooden Arch Frame
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height - 4px * s;
+        border-top-left-radius: 135px * s;
+        border-top-right-radius: 135px * s;
+        border-bottom-left-radius: 20px * s;
+        border-bottom-right-radius: 20px * s;
+        background: Theme.brown;
+        border-width: max(2px, 3px * s);
+        border-color: Theme.border;
+
+        // Inner Sky Window Glass
+        Rectangle {
+            x: 12px * s;
+            y: 12px * s;
+            width: parent.width - 24px * s;
+            height: 268px * s;
+            border-top-left-radius: 123px * s;
+            border-top-right-radius: 123px * s;
+            border-bottom-left-radius: 10px * s;
+            border-bottom-right-radius: 10px * s;
+            background: @linear-gradient(180deg, root.sky-top 0%, root.sky-bottom 75%);
+            border-width: max(2px, 2.5px * s);
+            border-color: Theme.border;
+            clip: true;
+
+            // Night stars (only visible in Malam / Subuh)
+            if root.sky-phase == 3 || root.sky-phase == 0 : Rectangle {
+                width: parent.width;
+                height: 140px * s;
+                background: transparent;
+
+                Rectangle { x: 52px * s; y: 48px * s; width: 4px * s; height: 4px * s; border-radius: 2px * s; background: Theme.cream-paper; }
+                Rectangle { x: 106px * s; y: 26px * s; width: 5px * s; height: 5px * s; border-radius: 2.5px * s; background: Theme.yellow; }
+                Rectangle { x: 158px * s; y: 42px * s; width: 4px * s; height: 4px * s; border-radius: 2px * s; background: Theme.cream-paper; }
+                Rectangle { x: 194px * s; y: 74px * s; width: 4px * s; height: 4px * s; border-radius: 2px * s; background: Theme.yellow-soft; }
+                Rectangle { x: 74px * s; y: 88px * s; width: 3.5px * s; height: 3.5px * s; border-radius: 2px * s; background: Theme.cream-paper; }
+                Rectangle { x: 136px * s; y: 68px * s; width: 3.5px * s; height: 3.5px * s; border-radius: 2px * s; background: Theme.cream-paper; }
+            }
+
+            // Daytime gentle clouds
+            if root.sky-phase == 1 || root.sky-phase == 2 : Rectangle {
+                width: parent.width;
+                height: 150px * s;
+                background: transparent;
+
+                Rectangle {
+                    x: 34px * s;
+                    y: 74px * s;
+                    width: 68px * s;
+                    height: 18px * s;
+                    border-radius: 9px * s;
+                    background: #FFFDF7CC;
+                }
+                Rectangle {
+                    x: 146px * s;
+                    y: 96px * s;
+                    width: 62px * s;
+                    height: 15px * s;
+                    border-radius: 8px * s;
+                    background: #FFFDF7BB;
+                }
+            }
+
+            // Moving Sun / Moon Orb
+            Rectangle {
+                x: root.orb-x - 19px * s;
+                y: root.orb-y;
+                width: 38px * s;
+                height: 38px * s;
+                border-radius: 19px * s;
+                background: root.sky-phase == 3 ? Theme.cream-paper : Theme.yellow;
+                border-width: max(1.5px, 2.5px * s);
+                border-color: Theme.border;
+
+                // Crescent shadow for moon at night
+                if root.sky-phase == 3 : Rectangle {
+                    x: 12px * s;
+                    y: 4px * s;
+                    width: 22px * s;
+                    height: 22px * s;
+                    border-radius: 11px * s;
+                    background: root.sky-top;
+                }
+            }
+
+            // Striped Ocean Band at Bottom
+            Rectangle {
+                x: 0px;
+                y: 184px * s;
+                width: parent.width;
+                height: 84px * s;
+                background: root.sea-color;
+
+                // Horizon stroke
+                Rectangle {
+                    x: 0px;
+                    y: 0px;
+                    width: parent.width;
+                    height: max(1.5px, 2.5px * s);
+                    background: Theme.border;
+                }
+
+                // Horizontal ocean shimmer stripes
+                Rectangle { x: 24px * s; y: 16px * s; width: 76px * s; height: 4px * s; border-radius: 2px * s; background: #FFFDF799; }
+                Rectangle { x: 128px * s; y: 24px * s; width: 82px * s; height: 4px * s; border-radius: 2px * s; background: #FFFDF788; }
+                Rectangle { x: 46px * s; y: 40px * s; width: 108px * s; height: 4px * s; border-radius: 2px * s; background: #FFFDF777; }
+                Rectangle { x: 18px * s; y: 58px * s; width: 64px * s; height: 4px * s; border-radius: 2px * s; background: #FFFDF766; }
+                Rectangle { x: 116px * s; y: 64px * s; width: 92px * s; height: 4px * s; border-radius: 2px * s; background: #FFFDF777; }
+            }
+
+            // Wooden Window Crossbars (Mullions)
+            Rectangle {
+                x: (parent.width - 6px * s) / 2;
+                y: 0px;
+                width: 6px * s;
+                height: parent.height;
+                background: Theme.brown;
+                border-width: 1px;
+                border-color: Theme.border;
+            }
+            Rectangle {
+                x: 0px;
+                y: 152px * s;
+                width: parent.width;
+                height: 6px * s;
+                background: Theme.brown;
+                border-width: 1px;
+                border-color: Theme.border;
+            }
+        }
+
+        // Sill & Mood Caption at Bottom
+        Rectangle {
+            x: 12px * s;
+            y: 288px * s;
+            width: parent.width - 24px * s;
+            height: 36px * s;
+            border-radius: 10px * s;
+            background: Theme.cream-paper;
+            border-width: max(1.5px, 2px * s);
+            border-color: Theme.border;
+
+            Text {
+                text: root.caption;
+                color: Theme.brown-dark;
+                font-family: Theme.font-body;
+                font-size: 11.5px * s;
+                font-weight: 700;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                overflow: elide;
+                x: 8px * s;
+                width: parent.width - 16px * s;
+                height: parent.height;
+            }
+        }
+    }
+}

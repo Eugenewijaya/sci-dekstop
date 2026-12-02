@@ -1,0 +1,238 @@
+import { Theme, GearIcon } from "../theme.slint";
+
+// Widget 1: Bilah Atas (40, 26) — Logo Star Champs, Pil tanggal, jam LCD (VT323), sapaan & Pengaturan
+export component TopBar inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <string> date-text: "Rabu, 2 Desember 2026";
+    in property <string> clock-text: "08:00:00";
+    in property <string> greeting-text: "SELAMAT PAGI, STAR CHAMPS";
+    in property <bool> show-logo: true;
+
+    callback open-settings();
+
+    width: 882px * s;
+    height: 48px * s;
+    background: transparent;
+
+    HorizontalLayout {
+        spacing: 7px * s;
+        alignment: start;
+
+        // Official Star Champs Indonesia Logo Badge
+        if root.show-logo : Rectangle {
+            width: 100px * s;
+            height: 44px * s;
+            background: transparent;
+
+            Rectangle {
+                y: 3px * s;
+                width: parent.width;
+                height: 40px * s;
+                border-radius: 20px * s;
+                background: Theme.border;
+            }
+            Rectangle {
+                y: logo-ta.pressed ? 2px * s : 0px;
+                width: parent.width;
+                height: 40px * s;
+                border-radius: 20px * s;
+                background: logo-ta.has-hover ? Theme.cream : Theme.cream-paper;
+                border-width: max(2px, 3px * s);
+                border-color: Theme.border;
+                clip: true;
+
+                Image {
+                    x: 8px * s;
+                    y: 4px * s;
+                    width: parent.width - 16px * s;
+                    height: parent.height - 8px * s;
+                    source: @image-url("../../assets/brand/logo_star_champs.png");
+                    image-fit: contain;
+                }
+            }
+
+            logo-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.open-settings(); }
+            }
+        }
+
+        // Date Pill (Cream Ivory & Coklat)
+        Rectangle {
+            width: 184px * s;
+            height: 44px * s;
+            background: transparent;
+
+            Rectangle {
+                y: 3px * s;
+                width: parent.width;
+                height: 40px * s;
+                border-radius: 20px * s;
+                background: Theme.border;
+            }
+            Rectangle {
+                width: parent.width;
+                height: 40px * s;
+                border-radius: 20px * s;
+                background: Theme.cream-paper;
+                border-width: max(2px, 3px * s);
+                border-color: Theme.border;
+
+                HorizontalLayout {
+                    padding-left: 10px * s;
+                    padding-right: 10px * s;
+                    spacing: 6px * s;
+                    alignment: center;
+
+                    Rectangle {
+                        width: 9px * s;
+                        height: 9px * s;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: 5px * s;
+                        background: Theme.yellow;
+                        border-width: max(1px, 1.8px * s);
+                        border-color: Theme.border;
+                    }
+
+                    Text {
+                        text: root.date-text;
+                        color: Theme.brown-dark;
+                        font-family: Theme.font-body;
+                        font-size: 12.5px * s;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+
+        // Digital LCD Clock Pill (Black LCD + VT323)
+        Rectangle {
+            width: 104px * s;
+            height: 44px * s;
+            background: transparent;
+
+            Rectangle {
+                y: 3px * s;
+                width: parent.width;
+                height: 40px * s;
+                border-radius: 20px * s;
+                background: Theme.border;
+            }
+            Rectangle {
+                width: parent.width;
+                height: 40px * s;
+                border-radius: 20px * s;
+                background: Theme.lcd-bg;
+                border-width: max(2px, 3px * s);
+                border-color: Theme.border;
+
+                Text {
+                    text: root.clock-text;
+                    color: Theme.lcd-text;
+                    font-family: Theme.font-lcd;
+                    font-size: 24px * s;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    width: parent.width;
+                    height: parent.height;
+                }
+            }
+        }
+
+        // Greeting Badge (Oswald Caps)
+        Rectangle {
+            horizontal-stretch: 1;
+            height: 44px * s;
+            background: transparent;
+
+            Rectangle {
+                y: 3px * s;
+                width: parent.width;
+                height: 40px * s;
+                border-radius: 20px * s;
+                background: Theme.border;
+            }
+            Rectangle {
+                width: parent.width;
+                height: 40px * s;
+                border-radius: 20px * s;
+                background: Theme.cream-deep;
+                border-width: max(2px, 3px * s);
+                border-color: Theme.border;
+
+                HorizontalLayout {
+                    padding-left: 14px * s;
+                    padding-right: 12px * s;
+                    alignment: center;
+
+                    Text {
+                        horizontal-stretch: 1;
+                        text: root.greeting-text;
+                        color: Theme.brown-dark;
+                        font-family: Theme.font-display;
+                        font-size: 15.5px * s;
+                        font-weight: 700;
+                        letter-spacing: 0.6px * s;
+                        vertical-alignment: center;
+                        horizontal-alignment: center;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+
+        // Quick Tactile Button: Pengaturan
+        Rectangle {
+            width: 112px * s;
+            height: 44px * s;
+            background: transparent;
+
+            Rectangle {
+                y: set-ta.pressed ? 1px * s : 3px * s;
+                width: parent.width;
+                height: 40px * s;
+                border-radius: 20px * s;
+                background: Theme.border;
+            }
+            Rectangle {
+                y: set-ta.pressed ? 2px * s : 0px;
+                width: parent.width;
+                height: 40px * s;
+                border-radius: 20px * s;
+                background: set-ta.has-hover ? Theme.blue-soft : Theme.cream-paper;
+                border-width: max(2px, 3px * s);
+                border-color: Theme.border;
+
+                HorizontalLayout {
+                    padding-left: 10px * s;
+                    padding-right: 10px * s;
+                    spacing: 5px * s;
+                    alignment: center;
+
+                    GearIcon {
+                        s: root.s * 0.95;
+                        fill-color: Theme.yellow;
+                        stroke-color: Theme.border;
+                        y: (parent.height - self.height) / 2;
+                    }
+
+                    Text {
+                        text: "Pengaturan";
+                        color: Theme.brown-dark;
+                        font-family: Theme.font-body;
+                        font-size: 12px * s;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            set-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.open-settings(); }
+            }
+        }
+    }
+}

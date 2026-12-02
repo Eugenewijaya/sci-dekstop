@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <defs>
+    <linearGradient id="skyPantai" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4FC3F7"/>
+      <stop offset="65%" stop-color="#CFEBF9"/>
+      <stop offset="100%" stop-color="#F8F3E6"/>
+    </linearGradient>
+    <linearGradient id="seaPantai" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#29B6F6"/>
+      <stop offset="100%" stop-color="#4FC3F7"/>
+    </linearGradient>
+  </defs>
+  <rect width="240" height="240" fill="url(#skyPantai)"/>
+  <!-- Sun -->
+  <circle cx="178" cy="54" r="24" fill="#FFD52D" stroke="#4A2E1B" stroke-width="3"/>
+  <!-- Fluffy clouds -->
+  <path d="M28 66 Q38 50 56 54 Q68 42 84 54 Q96 54 96 66 Z" fill="#F8F3E6" stroke="#4A2E1B" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M118 92 Q126 82 138 84 Q146 76 158 84 Q166 84 166 92 Z" fill="#F8F3E6" stroke="#4A2E1B" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Ocean -->
+  <rect x="0" y="132" width="240" height="58" fill="url(#seaPantai)"/>
+  <line x1="0" y1="132" x2="240" y2="132" stroke="#4A2E1B" stroke-width="2.5"/>
+  <!-- Gentle wave highlights -->
+  <path d="M18 148 Q38 143 58 148 T98 148" fill="none" stroke="#F8F3E6" stroke-width="3" stroke-linecap="round"/>
+  <path d="M134 158 Q154 153 174 158 T214 158" fill="none" stroke="#F8F3E6" stroke-width="3" stroke-linecap="round"/>
+  <!-- Little sailboat -->
+  <polygon points="104,126 104,96 124,126" fill="#F8F3E6" stroke="#4A2E1B" stroke-width="2.5" stroke-linejoin="round"/>
+  <polygon points="100,126 100,104 86,126" fill="#FFD52D" stroke="#4A2E1B" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M82 128 L128 128 L122 136 L88 136 Z" fill="#5C3A21" stroke="#4A2E1B" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- Warm sand beach -->
+  <path d="M0 184 Q80 170 165 186 Q210 194 240 182 L240 240 L0 240 Z" fill="#EFE7D3" stroke="#4A2E1B" stroke-width="3"/>
+  <!-- Palm tree left -->
+  <path d="M26 238 Q34 184 44 134" fill="none" stroke="#5C3A21" stroke-width="10" stroke-linecap="round"/>
+  <path d="M44 134 C22 124 8 134 4 146 C18 140 32 140 44 134 Z" fill="#3D8B40" stroke="#4A2E1B" stroke-width="2.5"/>
+  <path d="M44 134 C34 110 14 106 6 116 C20 118 34 124 44 134 Z" fill="#8BC34A" stroke="#4A2E1B" stroke-width="2.5"/>
+  <path d="M44 134 C66 118 82 126 88 140 C72 136 58 136 44 134 Z" fill="#3D8B40" stroke="#4A2E1B" stroke-width="2.5"/>
+  <path d="M44 134 C54 108 72 106 82 114 C68 118 54 124 44 134 Z" fill="#8BC34A" stroke="#4A2E1B" stroke-width="2.5"/>
+  <!-- Seashell on sand -->
+  <circle cx="176" cy="212" r="8" fill="#FFD52D" stroke="#4A2E1B" stroke-width="2.5"/>
+</svg>

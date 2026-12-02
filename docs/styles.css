@@ -1,0 +1,1301 @@
+/* ==========================================================================
+   Meja Digital v2.2 — Star Champs Indonesia
+   Handcrafted Pegboard & Cartoon Liquid-Glass Landing Page Stylesheet
+   ========================================================================== */
+
+:root {
+  /* Star Champs Pegboard Color World */
+  --pegboard-cream: #F8F3E6;
+  --pegboard-dot: rgba(92, 58, 33, 0.16);
+  --paper-card: #FFFDF7;
+  --paper-inset: #EFE7D3;
+  --paper-warm: #F5ECD6;
+
+  /* Structural Ink & Wood */
+  --cartoon-outline: #4A2E1B;
+  --walnut-ink: #3A2414;
+  --wood-brown: #5C3A21;
+  --wood-muted: #6A4F3A;
+
+  /* Star Champs Semantic Accents */
+  --champs-green: #3D8B40;
+  --champs-green-cta: #2D7031;
+  --champs-green-hover: #255E29;
+  --champs-green-soft: #DCEFD9;
+  --champs-yellow: #FFD52D;
+  --champs-gold: #F4B81D;
+  --champs-yellow-soft: #FFF5C2;
+  --champs-sky: #4FC3F7;
+  --champs-sky-soft: #DCEFFB;
+
+  /* Cartoon Liquid-Glass Dock Surfaces */
+  --dock-glass-fill: rgba(255, 253, 247, 0.86);
+  --dock-specular: rgba(255, 255, 255, 0.88);
+
+  /* Typography */
+  --font-display: 'Oswald', 'Arial Narrow', sans-serif;
+  --font-body: 'Barlow', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-lcd: 'VT323', 'Consolas', monospace;
+  --font-hand: 'Permanent Marker', cursive;
+
+  /* Geometry & Tactile Print Depth */
+  --border-cartoon: 3px solid var(--cartoon-outline);
+  --border-subtle: 2px solid var(--cartoon-outline);
+  --shadow-print: 0 4px 0 var(--cartoon-outline);
+  --shadow-print-lg: 0 6px 0 var(--cartoon-outline);
+  --shadow-print-sm: 0 3px 0 var(--cartoon-outline);
+  --shadow-pressed: 0 1px 0 var(--cartoon-outline);
+
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --radius-pill: 999px;
+
+  --ease-snappy: cubic-bezier(0.23, 1, 0.32, 1);
+  --container-max: 1120px;
+}
+
+/* Base Reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--walnut-ink);
+  background-color: var(--pegboard-cream);
+  background-image: radial-gradient(var(--pegboard-dot) 2px, transparent 2px);
+  background-size: 26px 26px;
+  background-position: 0 0;
+  overflow-x: hidden;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--champs-sky);
+  outline-offset: 3px;
+}
+
+/* Skip Link */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 12px;
+  z-index: 1000;
+  padding: 10px 16px;
+  background: var(--champs-yellow);
+  color: var(--walnut-ink);
+  border: var(--border-cartoon);
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+}
+
+.skip-link:focus {
+  left: 16px;
+}
+
+/* Shared Container */
+.container {
+  width: 100%;
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* Decorative Gold Rivets (Star Champs Signature) */
+.rivet {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--champs-gold);
+  border: 2px solid var(--cartoon-outline);
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.75);
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Top Liquid-Glass Navigation Bar
+   ========================================================================== */
+.site-header {
+  position: sticky;
+  top: 12px;
+  z-index: 100;
+  padding: 0 16px;
+  margin-top: 14px;
+}
+
+.nav-dock {
+  position: relative;
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: var(--dock-glass-fill);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: var(--border-cartoon);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-print);
+}
+
+.nav-dock::before {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 18px;
+  right: 18px;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--dock-specular);
+  pointer-events: none;
+}
+
+.nav-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+}
+
+.nav-logo-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  background: var(--paper-card);
+  border: var(--border-subtle);
+  border-radius: 12px;
+  box-shadow: 0 2px 0 var(--cartoon-outline);
+}
+
+.nav-logo-pill img {
+  height: 30px;
+  width: auto;
+}
+
+.nav-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.nav-brand-title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--walnut-ink);
+}
+
+.nav-brand-sub {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--wood-muted);
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nav-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--wood-brown);
+  border-radius: var(--radius-sm);
+  border: 2px solid transparent;
+  transition: transform 140ms var(--ease-snappy), background-color 140ms var(--ease-snappy), border-color 140ms var(--ease-snappy);
+}
+
+.nav-links a:hover {
+  background: var(--paper-inset);
+  border-color: var(--cartoon-outline);
+  transform: translateY(-1px);
+}
+
+.nav-links a.nav-github {
+  background: var(--paper-card);
+  border: var(--border-subtle);
+  box-shadow: 0 2px 0 var(--cartoon-outline);
+  gap: 6px;
+}
+
+.nav-links a.nav-github:hover {
+  background: var(--champs-yellow-soft);
+}
+
+/* ==========================================================================
+   Hero Section
+   ========================================================================== */
+.hero {
+  padding: 44px 0 28px;
+}
+
+.hero-card {
+  position: relative;
+  background: var(--paper-card);
+  border: var(--border-cartoon);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-print-lg);
+  padding: 36px 40px 34px;
+  overflow: hidden;
+}
+
+.hero-pin-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.hero-badge-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.version-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  background: var(--champs-green-soft);
+  border: var(--border-subtle);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-lcd);
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--walnut-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.live-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--champs-green);
+  border: 1.5px solid var(--cartoon-outline);
+}
+
+.hand-note-tag {
+  display: inline-block;
+  padding: 4px 12px;
+  background: var(--champs-yellow);
+  border: var(--border-subtle);
+  border-radius: 8px;
+  box-shadow: 0 2px 0 var(--cartoon-outline);
+  font-family: var(--font-hand);
+  font-size: 13px;
+  color: var(--walnut-ink);
+  transform: rotate(-1.5deg);
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(240px, 0.62fr);
+  gap: 28px;
+  align-items: center;
+}
+
+.hero-copy,
+.hero-brand-card,
+.install-alt-box,
+.install-cta-box,
+.step-card,
+.peg-card {
+  min-width: 0;
+}
+
+.hero-title {
+  margin: 0 0 14px;
+  font-family: var(--font-display);
+  font-size: clamp(29px, 4.5vw, 52px);
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  color: var(--walnut-ink);
+  text-wrap: balance;
+}
+
+.hero-title .accent-mark {
+  display: inline-block;
+  padding: 1px 10px;
+  background: var(--champs-yellow);
+  border: 2.5px solid var(--cartoon-outline);
+  border-radius: 8px;
+  box-shadow: 0 3px 0 var(--cartoon-outline);
+  margin-top: 6px;
+  max-width: 100%;
+}
+
+.hero-lead {
+  margin: 0 0 22px;
+  font-size: 16.5px;
+  line-height: 1.6;
+  color: var(--wood-brown);
+  max-width: 60ch;
+  text-wrap: pretty;
+}
+
+.hero-lead strong {
+  color: var(--walnut-ink);
+  font-weight: 700;
+}
+
+/* Primary Action Buttons */
+.hero-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 54px;
+  padding: 11px 16px;
+  border: var(--border-cartoon);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-print);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  transition: transform 130ms var(--ease-snappy), box-shadow 130ms var(--ease-snappy), background-color 130ms var(--ease-snappy);
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 var(--cartoon-outline);
+}
+
+.btn:active {
+  transform: translateY(3px) scale(0.985);
+  box-shadow: var(--shadow-pressed);
+}
+
+.btn-primary {
+  background: var(--champs-green-cta);
+  color: #FFFFFF;
+}
+
+.btn-primary:hover {
+  background: var(--champs-green-hover);
+}
+
+.btn-secondary {
+  background: var(--champs-yellow);
+  color: var(--walnut-ink);
+}
+
+.btn-secondary:hover {
+  background: var(--champs-gold);
+}
+
+.btn-subtext {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.92;
+  margin-top: 1px;
+}
+
+.btn-text-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+}
+
+/* PowerShell 1-Line LCD Command Box */
+.cmd-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 10px 12px 10px 16px;
+  background: var(--walnut-ink);
+  border: var(--border-cartoon);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-print-sm);
+}
+
+.cmd-label {
+  font-family: var(--font-lcd);
+  font-size: 19px;
+  color: var(--champs-sky);
+  user-select: none;
+  flex-shrink: 0;
+}
+
+.cmd-code {
+  flex: 1;
+  min-width: 0;
+  font-family: 'Consolas', 'Cascadia Mono', ui-monospace, monospace;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--pegboard-cream);
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding: 2px 0;
+}
+
+.cmd-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 14px;
+  background: var(--champs-yellow);
+  color: var(--walnut-ink);
+  border: 2px solid var(--paper-card);
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  flex-shrink: 0;
+  transition: transform 120ms var(--ease-snappy), background-color 120ms var(--ease-snappy);
+}
+
+.cmd-copy-btn:hover {
+  background: var(--champs-gold);
+  transform: translateY(-1px);
+}
+
+.cmd-copy-btn:active {
+  transform: scale(0.97);
+}
+
+/* Hero Right Logo Emblem Card */
+.hero-brand-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 14px;
+  padding: 24px 20px;
+  background: var(--paper-inset);
+  border: var(--border-cartoon);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-print);
+}
+
+.hero-brand-logo-wrap {
+  width: 100%;
+  padding: 18px 16px;
+  background: var(--paper-card);
+  border: var(--border-subtle);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hero-brand-logo-wrap img {
+  max-width: 220px;
+  width: 100%;
+  height: auto;
+}
+
+.hero-brand-caption {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--wood-brown);
+  line-height: 1.45;
+}
+
+.hero-quick-checks {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 2px dashed rgba(74, 46, 27, 0.25);
+  list-style: none;
+  margin: 0;
+  text-align: left;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--walnut-ink);
+}
+
+.hero-quick-checks li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.check-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  background: var(--champs-green);
+  border: 2px solid var(--cartoon-outline);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #FFFFFF;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   Live Preview Monitor Showcase
+   ========================================================================== */
+.preview-section {
+  padding: 24px 0 40px;
+}
+
+.section-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.section-eyebrow {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 3px 10px;
+  background: var(--champs-sky-soft);
+  border: 2px solid var(--cartoon-outline);
+  border-radius: 8px;
+  font-family: var(--font-lcd);
+  font-size: 19px;
+  letter-spacing: 0.05em;
+  color: var(--walnut-ink);
+}
+
+.section-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(26px, 3.4vw, 38px);
+  font-weight: 700;
+  line-height: 1.1;
+  text-transform: uppercase;
+  color: var(--walnut-ink);
+  text-wrap: balance;
+}
+
+.section-subtitle {
+  margin: 6px 0 0;
+  font-size: 15.5px;
+  color: var(--wood-muted);
+  max-width: 56ch;
+}
+
+/* Warm Desktop Monitor Bezel */
+.monitor-frame {
+  background: var(--wood-brown);
+  border: var(--border-cartoon);
+  border-radius: 24px;
+  padding: 14px 14px 16px;
+  box-shadow: var(--shadow-print-lg);
+}
+
+.monitor-chrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 10px 12px;
+  color: var(--pegboard-cream);
+}
+
+.monitor-dots {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.monitor-lcd-tag {
+  padding: 3px 12px;
+  background: var(--walnut-ink);
+  border: 2px solid var(--champs-gold);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-lcd);
+  font-size: 18px;
+  letter-spacing: 0.06em;
+  color: var(--champs-yellow);
+  font-variant-numeric: tabular-nums;
+}
+
+.monitor-meta {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--paper-inset);
+}
+
+.monitor-screen {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1920 / 1008;
+  background: var(--pegboard-cream);
+  border: var(--border-cartoon);
+  border-radius: 12px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.monitor-screen > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.monitor-fallback {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 24px;
+  gap: 10px;
+  color: var(--wood-brown);
+}
+
+.monitor-screen.is-fallback > img {
+  display: none;
+}
+
+.monitor-screen.is-fallback .monitor-fallback {
+  display: flex;
+}
+
+.monitor-stand-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 22px;
+}
+
+.monitor-neck {
+  width: 120px;
+  height: 18px;
+  background: var(--wood-brown);
+  border-left: var(--border-cartoon);
+  border-right: var(--border-cartoon);
+}
+
+.monitor-base {
+  width: min(320px, 70%);
+  height: 14px;
+  background: var(--paper-inset);
+  border: var(--border-cartoon);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-print-sm);
+}
+
+/* Live Telemetry Stat Pills (Cartoon Liquid-Glass Strip) */
+.stat-pills-dock {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px;
+  background: var(--dock-glass-fill);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: var(--border-cartoon);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-print);
+}
+
+.stat-pill {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  background: var(--paper-card);
+  border: var(--border-subtle);
+  border-radius: 12px;
+  box-shadow: 0 2px 0 var(--cartoon-outline);
+}
+
+.stat-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--wood-muted);
+}
+
+.stat-value {
+  font-family: var(--font-lcd);
+  font-size: 27px;
+  line-height: 1.05;
+  color: var(--walnut-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-pill--green { background: var(--champs-green-soft); }
+.stat-pill--sky { background: var(--champs-sky-soft); }
+.stat-pill--yellow { background: var(--champs-yellow-soft); }
+.stat-pill--warm { background: var(--paper-warm); }
+
+/* ==========================================================================
+   Feature Highlights (6 Handcrafted Pegboard Cards)
+   ========================================================================== */
+.features-section {
+  padding: 36px 0 44px;
+}
+
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.peg-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--paper-card);
+  border: var(--border-cartoon);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-print);
+  overflow: hidden;
+  transition: transform 150ms var(--ease-snappy), box-shadow 150ms var(--ease-snappy);
+}
+
+.peg-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 7px 0 var(--cartoon-outline);
+}
+
+.peg-card-band {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-bottom: var(--border-cartoon);
+}
+
+.peg-card-band--green { background: var(--champs-green-soft); }
+.peg-card-band--sky { background: var(--champs-sky-soft); }
+.peg-card-band--yellow { background: var(--champs-yellow); }
+.peg-card-band--warm { background: var(--paper-inset); }
+
+.peg-card-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--paper-card);
+  border: var(--border-subtle);
+  box-shadow: 0 2px 0 var(--cartoon-outline);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--walnut-ink);
+}
+
+.peg-card-num {
+  font-family: var(--font-lcd);
+  font-size: 22px;
+  line-height: 1;
+  color: var(--walnut-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.peg-card-body {
+  padding: 18px 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+.peg-card-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--walnut-ink);
+  text-wrap: balance;
+}
+
+.peg-card-desc {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--wood-brown);
+  text-wrap: pretty;
+}
+
+.peg-card-tag {
+  margin-top: auto;
+  padding-top: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--wood-muted);
+}
+
+/* ==========================================================================
+   3-Step Super Easy Installation Section
+   ========================================================================== */
+.install-section {
+  padding: 36px 0 56px;
+}
+
+.install-board {
+  background: var(--paper-card);
+  border: var(--border-cartoon);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-print-lg);
+  padding: 32px 34px;
+}
+
+.steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 22px;
+  margin-bottom: 24px;
+}
+
+.step-card {
+  position: relative;
+  padding: 20px;
+  background: var(--pegboard-cream);
+  border: var(--border-cartoon);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-print-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.step-num-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--champs-yellow);
+  border: var(--border-cartoon);
+  box-shadow: 0 2px 0 var(--cartoon-outline);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-lcd);
+  font-size: 28px;
+  line-height: 1;
+  color: var(--walnut-ink);
+}
+
+.step-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--walnut-ink);
+}
+
+.step-desc {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--wood-brown);
+  line-height: 1.5;
+}
+
+.step-desc code {
+  font-family: 'Consolas', ui-monospace, monospace;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 1px 5px;
+  background: var(--paper-card);
+  border: 1.5px solid var(--cartoon-outline);
+  border-radius: 5px;
+  color: var(--walnut-ink);
+}
+
+.install-alt-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr);
+  gap: 16px;
+  align-items: stretch;
+  padding-top: 20px;
+  border-top: 2px dashed rgba(74, 46, 27, 0.28);
+}
+
+.install-alt-box {
+  padding: 18px 20px;
+  background: var(--paper-inset);
+  border: var(--border-subtle);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.install-alt-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--walnut-ink);
+}
+
+.install-alt-note {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--wood-brown);
+}
+
+.install-cta-box {
+  padding: 18px 20px;
+  background: var(--champs-green-soft);
+  border: var(--border-subtle);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+}
+
+.install-cta-box .btn {
+  width: 100%;
+}
+
+/* ==========================================================================
+   Footer
+   ========================================================================== */
+.site-footer {
+  padding: 0 0 40px;
+}
+
+.footer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 18px 24px;
+  background: var(--paper-card);
+  border: var(--border-cartoon);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-print);
+}
+
+.footer-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.footer-left img {
+  height: 28px;
+  width: auto;
+}
+
+.footer-copy {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--wood-brown);
+}
+
+.footer-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--walnut-ink);
+}
+
+.footer-links a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 2px;
+}
+
+.footer-links a:hover {
+  color: var(--champs-green-cta);
+}
+
+/* ==========================================================================
+   Toast Feedback (Matches In-App Star Champs Toast)
+   ========================================================================== */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 999;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  background: var(--walnut-ink);
+  color: var(--pegboard-cream);
+  border: 3px solid var(--champs-yellow);
+  border-radius: var(--radius-pill);
+  box-shadow: 0 6px 0 rgba(58, 36, 20, 0.45);
+  font-size: 14.5px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 16px) scale(0.96);
+  transition: opacity 180ms var(--ease-snappy), transform 200ms var(--ease-snappy);
+}
+
+.toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+/* ==========================================================================
+   Responsive Breakpoints (Tablet 960px, Mobile 680px & 375px)
+   ========================================================================== */
+@media (max-width: 960px) {
+  .hero-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-brand-card {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    text-align: left;
+  }
+
+  .hero-brand-logo-wrap {
+    width: auto;
+    flex: 0 0 210px;
+  }
+
+  .hero-quick-checks {
+    flex: 1 1 240px;
+    border-top: none;
+    padding-top: 0;
+  }
+
+  .stat-pills-dock {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .features-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .steps-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .install-alt-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .container {
+    padding: 0 12px;
+  }
+
+  .site-header {
+    padding: 0 10px;
+  }
+
+  .nav-dock {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+
+  .nav-dock .rivet {
+    display: none;
+  }
+
+  .nav-brand {
+    gap: 8px;
+  }
+
+  .nav-logo-pill {
+    padding: 3px 7px;
+  }
+
+  .nav-logo-pill img {
+    height: 22px;
+  }
+
+  .nav-brand-title {
+    font-size: 15px;
+  }
+
+  .nav-brand-sub,
+  .nav-links .nav-anchor-hide {
+    display: none;
+  }
+
+  .nav-links {
+    gap: 4px;
+  }
+
+  .nav-links a {
+    padding: 6px 8px;
+    font-size: 12.5px;
+    min-height: 36px;
+  }
+
+  .hero {
+    padding: 20px 0 18px;
+  }
+
+  .hero-card {
+    padding: 18px 16px 20px;
+  }
+
+  .hero-pin-row {
+    margin-bottom: 14px;
+  }
+
+  .version-pill {
+    font-size: 16px;
+    padding: 4px 10px;
+  }
+
+  .hand-note-tag {
+    font-size: 12px;
+    transform: rotate(0deg);
+  }
+
+  .hero-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-actions .btn {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .cmd-strip {
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .cmd-code {
+    flex: 1 0 100%;
+    max-width: 100%;
+    order: 2;
+    font-size: 11.5px;
+  }
+
+  .cmd-copy-btn {
+    margin-left: auto;
+    min-height: 34px;
+    padding: 6px 12px;
+  }
+
+  .hero-brand-card {
+    flex-direction: column;
+    text-align: center;
+    padding: 18px 14px;
+  }
+
+  .hero-brand-logo-wrap {
+    width: 100%;
+    flex: none;
+  }
+
+  .monitor-frame {
+    padding: 10px 10px 12px;
+    border-radius: 18px;
+  }
+
+  .monitor-lcd-tag {
+    font-size: 15px;
+  }
+
+  .monitor-meta {
+    display: none;
+  }
+
+  .stat-pills-dock {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .stat-value {
+    font-size: 20px;
+  }
+
+  .features-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .install-board {
+    padding: 20px 16px;
+  }
+
+  .footer-bar {
+    padding: 16px;
+  }
+}
+
+/* Reduced Motion Respect */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

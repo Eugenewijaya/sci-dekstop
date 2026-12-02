@@ -1,0 +1,209 @@
+import { Theme, StickyNoteData, TactileButton } from "../theme.slint";
+
+// Widget 4: Sticky Notes (Add Button at 40, 908; draggable notes width 158px)
+export component StickyNoteCard inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <StickyNoteData> note;
+
+    callback move-note(int, float, float);
+    callback edit-note(int, string);
+    callback delete-note(int);
+
+    property <color> paper-color: note.color-index == 0 ? Theme.yellow
+        : (note.color-index == 1 ? Theme.blue-soft
+        : (note.color-index == 2 ? Theme.green-soft : Theme.cream-paper));
+
+    property <color> header-color: note.color-index == 0 ? Theme.yellow-deep
+        : (note.color-index == 1 ? Theme.blue
+        : (note.color-index == 2 ? Theme.green-light : Theme.cream-deep));
+
+    // Visual slight tilt indicator based on stable rotation (-3..+3)
+    property <length> tilt-shift: note.rotation * 1.2px * s;
+
+    // Live drag offset keeps drag butter-smooth without rebuilding the model mid-drag
+    property <float> drag-dx: 0.0;
+    property <float> drag-dy: 0.0;
+    property <bool> is-dragging: false;
+
+    x: clamp(note.x + root.drag-dx, 12.0, 1430.0) * 1px * s;
+    y: clamp(note.y + root.drag-dy, 12.0, 790.0) * 1px * s;
+    width: 158px * s;
+    height: 154px * s;
+    background: transparent;
+
+    // Solid offset shadow slightly shifted with rotation cue
+    Rectangle {
+        x: root.tilt-shift;
+        y: 4px * s;
+        width: parent.width;
+        height: parent.height - 4px * s;
+        border-radius: 10px * s;
+        background: Theme.border;
+    }
+
+    // Sticky note body
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height - 4px * s;
+        border-radius: 10px * s;
+        background: root.paper-color;
+        border-width: max(2px, 2.5px * s);
+        border-color: Theme.border;
+        clip: true;
+
+        VerticalLayout {
+            // Top drag handle bar
+            Rectangle {
+                height: 26px * s;
+                background: root.header-color;
+
+                // Subtle bottom divider
+                Rectangle {
+                    y: parent.height - max(1.5px, 2px * s);
+                    width: parent.width;
+                    height: max(1.5px, 2px * s);
+                    background: Theme.border;
+                }
+
+                // Drag grip area
+                drag-ta := TouchArea {
+                    x: 0px;
+                    y: 0px;
+                    width: parent.width - 26px * s;
+                    height: parent.height;
+                    mouse-cursor: root.is-dragging ? grabbing : grab;
+
+                    pointer-event(ev) => {
+                        if (ev.kind == PointerEventKind.down) {
+                            root.is-dragging = true;
+                            root.drag-dx = 0.0;
+                            root.drag-dy = 0.0;
+                        } else if (ev.kind == PointerEventKind.up || ev.kind == PointerEventKind.cancel) {
+                            if (root.is-dragging) {
+                                root.is-dragging = false;
+                                root.move-note(
+                                    root.note.id,
+                                    clamp(root.note.x + root.drag-dx, 12.0, 1430.0),
+                                    clamp(root.note.y + root.drag-dy, 12.0, 790.0)
+                                );
+                                root.drag-dx = 0.0;
+                                root.drag-dy = 0.0;
+                            }
+                        }
+                    }
+
+                    moved => {
+                        if (self.pressed && root.s > 0.0) {
+                            root.drag-dx += (self.mouse-x - self.pressed-x) / (1px * root.s);
+                            root.drag-dy += (self.mouse-y - self.pressed-y) / (1px * root.s);
+                        }
+                    }
+                }
+
+                // Grip dots + tiny rotation badge
+                HorizontalLayout {
+                    x: 8px * s;
+                    y: 0px;
+                    width: parent.width - 34px * s;
+                    height: parent.height;
+                    spacing: 4px * s;
+                    alignment: start;
+
+                    for i in 3 : Rectangle {
+                        width: 4px * s;
+                        height: 4px * s;
+                        y: (parent.height - self.height) / 2;
+                        border-radius: 2px * s;
+                        background: Theme.border;
+                    }
+
+                    Text {
+                        text: "GESER";
+                        color: Theme.brown-dark;
+                        font-family: Theme.font-display;
+                        font-size: 10px * s;
+                        font-weight: 700;
+                        letter-spacing: 0.6px * s;
+                        vertical-alignment: center;
+                    }
+                }
+
+                // Delete button ×
+                Rectangle {
+                    x: parent.width - 24px * s;
+                    y: 3px * s;
+                    width: 20px * s;
+                    height: 18px * s;
+                    border-radius: 5px * s;
+                    background: del-ta.has-hover ? Theme.danger : Theme.cream-paper;
+                    border-width: max(1px, 1.5px * s);
+                    border-color: Theme.border;
+
+                    Text {
+                        text: "×";
+                        color: del-ta.has-hover ? Theme.cream-paper : Theme.brown-dark;
+                        font-family: Theme.font-body;
+                        font-size: 13px * s;
+                        font-weight: 700;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        width: parent.width;
+                        height: parent.height;
+                    }
+
+                    del-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { root.delete-note(root.note.id); }
+                    }
+                }
+            }
+
+            // Direct handwritten typing area (Permanent Marker)
+            Rectangle {
+                vertical-stretch: 1;
+                background: transparent;
+
+                Text {
+                    visible: note-input.text == "";
+                    x: 8px * s;
+                    y: 8px * s;
+                    width: parent.width - 16px * s;
+                    text: "Tulis catatan...";
+                    color: Theme.brown-muted;
+                    font-family: Theme.font-hand;
+                    font-size: 13px * s;
+                    wrap: word-wrap;
+                }
+
+                note-input := TextInput {
+                    x: 8px * s;
+                    y: 6px * s;
+                    width: parent.width - 16px * s;
+                    height: parent.height - 12px * s;
+                    text: root.note.text;
+                    color: Theme.brown-dark;
+                    font-family: Theme.font-hand;
+                    font-size: 13px * s;
+                    single-line: false;
+                    wrap: word-wrap;
+                    edited => {
+                        root.edit-note(root.note.id, self.text);
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component AddStickyButton inherits TactileButton {
+    width: 158px * self.s;
+    height: 38px * self.s;
+    label: "+ STICKY NOTE";
+    bg: Theme.yellow;
+    fg: Theme.brown-dark;
+    font-fam: Theme.font-display;
+    font-sz: 14px * self.s;
+    radius: 12px * self.s;
+}

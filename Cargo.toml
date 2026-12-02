@@ -1,0 +1,52 @@
+[package]
+name = "meja-digital"
+version = "2.2.0"
+edition = "2021"
+description = "Meja Digital — Star Champs Indonesia (Special Needs Center) Permanent Desktop Pegboard Wallpaper, Cartoon Dock & Synced Lyrics"
+build = "build.rs"
+
+[dependencies]
+slint = { version = "1.12", default-features = false, features = [
+    "compat-1-2",
+    "std",
+    "backend-winit",
+    "renderer-software",
+    "raw-window-handle-06",
+] }
+raw-window-handle = "0.6"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "bmp", "gif"] }
+rodio = { version = "0.20", default-features = false }
+rfd = "0.15"
+tray-icon = "0.19"
+muda = "0.15"
+open = "5.3"
+auto-launch = "0.5"
+directories = "5.0"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Networking_WinHttp",
+    "Win32_Storage_FileSystem",
+    "Win32_UI_WindowsAndMessaging",
+] }
+windows = { version = "0.62", features = [
+    "Media_Control",
+    "Foundation",
+    "Foundation_Collections",
+    "Win32_System_Com",
+] }
+
+[build-dependencies]
+slint-build = "1.12"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
