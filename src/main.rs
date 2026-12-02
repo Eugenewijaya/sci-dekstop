@@ -24,7 +24,7 @@ use state::{
     compute_care_statuses, current_minutes_of_day, deadline_badge_text, format_indonesian_date,
     greeting_for_hour_with_name, indonesian_month, indonesian_weekday, is_slot_active,
     sky_state_for_time, AgendaEntry, AppState, CareItem, CareUrgency, DeadlineItem, DockShortcut,
-    QuoteItem, ScheduleSlot, StickyNote, TodoItem,
+    QuoteItem, ScheduleSlot, StickyNote, TodoItem, WIDGET_LAYOUT_SPECS,
 };
 use storage::{data_dir, ensure_data_dirs, load_state_from_dir, photos_dir, DebouncedSaver};
 use tray::{TrayAction, TrayController};
@@ -439,6 +439,7 @@ impl AppController {
         self.sync_sky(ui);
         self.sync_settings_ui(ui);
         self.sync_visibility_ui(ui);
+        self.sync_widget_positions_ui(ui);
         self.sync_wallpaper_ui(ui);
         self.sync_dock_ui(ui);
         self.sync_todos(ui);
@@ -498,6 +499,84 @@ impl AppController {
         ui.set_vis_journal(v.journal);
         ui.set_vis_sky(v.sky);
         ui.set_vis_media(v.media);
+    }
+
+    fn sync_layout_rows_ui(&self, ui: &MainWindow) {
+        let rows: Vec<WidgetLayoutRow> = WIDGET_LAYOUT_SPECS
+            .iter()
+            .map(|(key, label)| {
+                let pos = self.state.settings.get_widget_pos(key);
+                WidgetLayoutRow {
+                    key: SharedString::from(*key),
+                    label: SharedString::from(*label),
+                    visible: self.state.settings.is_widget_visible(key),
+                    x: pos.x.round() as i32,
+                    y: pos.y.round() as i32,
+                }
+            })
+            .collect();
+        ui.set_widget_layout_rows(ModelRc::new(VecModel::from(rows)));
+    }
+
+    fn sync_widget_positions_ui(&self, ui: &MainWindow) {
+        let s = &self.state.settings;
+        let p = s.get_widget_pos("top_bar");
+        ui.set_pos_top_bar_x(p.x);
+        ui.set_pos_top_bar_y(p.y);
+
+        let p = s.get_widget_pos("shelf");
+        ui.set_pos_shelf_x(p.x);
+        ui.set_pos_shelf_y(p.y);
+
+        let p = s.get_widget_pos("todo");
+        ui.set_pos_todo_x(p.x);
+        ui.set_pos_todo_y(p.y);
+
+        let p = s.get_widget_pos("media");
+        ui.set_pos_media_x(p.x);
+        ui.set_pos_media_y(p.y);
+
+        let p = s.get_widget_pos("sticky_btn");
+        ui.set_pos_sticky_btn_x(p.x);
+        ui.set_pos_sticky_btn_y(p.y);
+
+        let p = s.get_widget_pos("polaroid");
+        ui.set_pos_polaroid_x(p.x);
+        ui.set_pos_polaroid_y(p.y);
+
+        let p = s.get_widget_pos("schedule");
+        ui.set_pos_schedule_x(p.x);
+        ui.set_pos_schedule_y(p.y);
+
+        let p = s.get_widget_pos("calendar");
+        ui.set_pos_calendar_x(p.x);
+        ui.set_pos_calendar_y(p.y);
+
+        let p = s.get_widget_pos("quote");
+        ui.set_pos_quote_x(p.x);
+        ui.set_pos_quote_y(p.y);
+
+        let p = s.get_widget_pos("care");
+        ui.set_pos_care_x(p.x);
+        ui.set_pos_care_y(p.y);
+
+        let p = s.get_widget_pos("timer");
+        ui.set_pos_timer_x(p.x);
+        ui.set_pos_timer_y(p.y);
+
+        let p = s.get_widget_pos("journal");
+        ui.set_pos_journal_x(p.x);
+        ui.set_pos_journal_y(p.y);
+
+        let p = s.get_widget_pos("sky");
+        ui.set_pos_sky_x(p.x);
+        ui.set_pos_sky_y(p.y);
+
+        let p = s.get_widget_pos("dock");
+        ui.set_pos_dock_x(p.x);
+        ui.set_pos_dock_y(p.y);
+
+        self.sync_layout_rows_ui(ui);
     }
 
     fn sync_wallpaper_ui(&mut self, ui: &MainWindow) {
@@ -1058,7 +1137,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     ctrl.borrow_mut()
-        .show_toast(&ui, "Meja Digital v2.2 siap. Atur lewat Pengaturan atau system tray.");
+        .show_toast(&ui, "Meja Digital v2.3 siap. Atur posisi & tampilan lewat Pengaturan atau system tray.");
 
     // === Animated GIF Timer (100ms, runs ONLY when at least one GIF is active!) ===
     let gif_timer = Rc::new(Timer::default());
@@ -1132,9 +1211,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 match action {
                     TrayAction::OpenSettings => {
                         platform::ensure_wallpaper_not_minimized(ui.window());
+                        ui.set_layout_edit_mode(false);
                         let ctrl = ctrl_c.borrow();
                         ctrl.sync_settings_ui(&ui);
                         ctrl.sync_visibility_ui(&ui);
+                        ctrl.sync_widget_positions_ui(&ui);
                         ui.set_settings_modal_open(true);
                     }
                     TrayAction::ToggleClickable => {
@@ -2098,9 +2179,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let u = ui.as_weak();
         ui.on_open_settings(move || {
             if let Some(ui) = u.upgrade() {
+                ui.set_layout_edit_mode(false);
                 let ctrl = c.borrow();
                 ctrl.sync_settings_ui(&ui);
                 ctrl.sync_visibility_ui(&ui);
+                ctrl.sync_widget_positions_ui(&ui);
             }
         });
     }
@@ -2226,8 +2309,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ui.on_toggle_widget(move |key, visible| {
             if let Some(ui) = u.upgrade() {
                 let mut ctrl = c.borrow_mut();
-                if ctrl.state.settings.widget_vis.set_by_key(key.as_str(), visible) {
+                if ctrl
+                    .state
+                    .settings
+                    .set_widget_visible(key.as_str(), visible)
+                {
                     ctrl.sync_visibility_ui(&ui);
+                    ctrl.sync_dock_ui(&ui);
+                    ctrl.sync_layout_rows_ui(&ui);
                     ctrl.save_now();
                 }
             }
@@ -2243,8 +2332,58 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 ctrl.state.settings.show_dock = true;
                 ctrl.sync_visibility_ui(&ui);
                 ctrl.sync_dock_ui(&ui);
+                ctrl.sync_layout_rows_ui(&ui);
                 ctrl.save_now();
                 ctrl.show_toast(&ui, "Semua widget dan Dock ditampilkan kembali.");
+            }
+        });
+    }
+    {
+        let c = ctrl.clone();
+        let u = ui.as_weak();
+        ui.on_move_widget(move |key, x, y| {
+            if let Some(ui) = u.upgrade() {
+                let mut ctrl = c.borrow_mut();
+                ctrl.state.settings.set_widget_pos(key.as_str(), x, y);
+                ctrl.sync_widget_positions_ui(&ui);
+                ctrl.save_now();
+            }
+        });
+    }
+    {
+        let c = ctrl.clone();
+        let u = ui.as_weak();
+        ui.on_nudge_widget_pos(move |key, dx, dy| {
+            if let Some(ui) = u.upgrade() {
+                let mut ctrl = c.borrow_mut();
+                ctrl.state.settings.nudge_widget_pos(key.as_str(), dx, dy);
+                ctrl.sync_widget_positions_ui(&ui);
+                ctrl.save_now();
+            }
+        });
+    }
+    {
+        let c = ctrl.clone();
+        let u = ui.as_weak();
+        ui.on_reset_widget_pos(move |key| {
+            if let Some(ui) = u.upgrade() {
+                let mut ctrl = c.borrow_mut();
+                ctrl.state.settings.reset_widget_pos(key.as_str());
+                ctrl.sync_widget_positions_ui(&ui);
+                ctrl.save_now();
+            }
+        });
+    }
+    {
+        let c = ctrl.clone();
+        let u = ui.as_weak();
+        ui.on_reset_all_positions(move || {
+            if let Some(ui) = u.upgrade() {
+                let mut ctrl = c.borrow_mut();
+                ctrl.state.settings.reset_all_widget_positions();
+                ctrl.sync_widget_positions_ui(&ui);
+                ctrl.save_now();
+                ctrl.show_toast(&ui, "Semua posisi widget dikembalikan ke susunan awal.");
             }
         });
     }
@@ -2272,6 +2411,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let mut ctrl = c.borrow_mut();
                 ctrl.state.settings.show_dock = show;
                 ui.set_show_dock(show);
+                ctrl.sync_layout_rows_ui(&ui);
                 ctrl.save_now();
             }
         });

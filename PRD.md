@@ -1,15 +1,15 @@
-# Product Requirements Document (PRD) — Meja Digital v2.2
-**Edisi Star Champs Permanent Interactive Desktop Wallpaper, Cartoon Liquid-Glass Dock, Media Player + Auto Synced Lyrics & Easy Windows Installer**
+# Product Requirements Document (PRD) — Meja Digital v2.3
+**Edisi Star Champs Permanent Interactive Desktop Wallpaper, Clean Polaroids, Adjustable Widget Layout (Live Drag-to-Move), Cartoon Liquid-Glass Dock, Media Player + Auto Synced Lyrics & Easy Windows Installer**
 
 | Atribut Dokumen | Detail |
 |---|---|
 | **Nama Produk** | Meja Digital — Star Champs Indonesia |
-| **Versi Dokumen & Skema** | `v2.2` (`SCHEMA_VERSION = "mejaDigital.v2"`, kompatibel penuh ke belakang dengan `v2.0` / `v2.1`) |
+| **Versi Dokumen & Skema** | `v2.3` (`SCHEMA_VERSION = "mejaDigital.v2"`, kompatibel penuh ke belakang dengan `v2.0` / `v2.1` / `v2.2`) |
 | **Target Pengguna** | Terapis (Wicara, Okupasi, Sensori Integrasi, Perilaku), Guru Pendamping (*Shadow Teacher*), Staf Administrasi, dan Pendidik di **Special Needs Center Star Champs Indonesia** |
 | **Platform Utama** | Windows 10 & Windows 11 (64-bit Native, dengan abstraksi lintas platform `macos.rs`) |
 | **Stack Teknologi** | Pure Native Rust + Slint UI 1.12 (`renderer-software`) + Win32/WinRT API (`windows-sys`, `windows` GSMTC) + Inno Setup 6 |
 | **Distribusi & Halaman Resmi** | GitHub Pages (`https://eugenewijaya.github.io/sci-dekstop/`) & Repositori (`https://github.com/Eugenewijaya/sci-dekstop`) |
-| **Status** | Final Specification — Rilis v2.2 |
+| **Status** | Final Specification — Rilis v2.3 |
 
 ---
 
@@ -142,16 +142,15 @@ Saat pengguna menjalankan Meja Digital v2.2 untuk pertama kalinya (atau setelah 
 
 ---
 
-### 3.6 Pilar 6 — Panel Pengaturan & Susunan Jendela (`ui/modals/settings_modal.slint`)
+### 3.6 Pilar 6 — Panel Pengaturan, Susunan Jendela & Atur Posisi Widget (`ui/modals/settings_modal.slint`)
 Terdiri dari **4 tab terstruktur**:
 1. **Tab 1 — `Tampilan & Wallpaper`:** Nama sapaan header (`center_name`), sakelar Logo Resmi Star Champs (`show_logo`), 4 preset warna latar (`Cream Ivory`, `Warm Mustard`, `Sky Pastel`, `Mint Therapy`), unggah/hapus Custom Wallpaper (Gambar/GIF), dan sakelar pola titik pegboard `26 px`.
-2. **Tab 2 — `Susunan Jendela`:** Sakelar visibilitas mandiri untuk seluruh 13 widget papan termasuk **`Media & Lirik`** (`vis-media`, key `"media"`), plus tombol cepat **`Tampilkan Semua`**.
+2. **Tab 2 — `Susunan Jendela` *(Diperbarui v2.3)*:** Toolbar cepat **`Geser di Papan (Atur Posisi)`** (mengaktifkan *Live Drag-to-Move Mode* dengan overlay kuning `GESER • <Nama>` pada setiap widget aktif + banner aksi `Reset Posisi` / `Selesai (Esc)`), **`Reset Posisi`**, **`Tampilkan Semua`**, serta **Daftar Widget & Posisi** lengkap berisi tombol `Aktif`/`Sembunyi`, koordinat `(x, y)` `VT323`, 4 tombol geser arah vektor (`±16 px`), dan tombol reset `R` per widget — tersimpan instan ke `settings.widget_positions` di `state.json`.
 3. **Tab 3 — `Dock & Ukuran`:** Skala antarmuka global (`85%`, `100%`, `110%`, `120%` dalam rentang `0.80–1.25`), sakelar Cartoon Liquid-Glass Dock, ukuran Dock (`Kecil`, `Sedang`, `Besar`), dan pintasan ke pengelola pintasan (`ShortcutModal`).
 4. **Tab 4 — `Data & Sistem`:** Sakelar **`Lirik Otomatis (LRCLIB)`** (`auto_lyrics_online` — disertai catatan jelas bahwa lirik dicache lokal dan dapat dimatikan untuk mode 0-byte offline ketat), path folder `%LOCALAPPDATA%\MejaDigital\data`, tombol **`Buka Folder Data`**, dan tombol aman 2-klik **`Kosongkan Semua Konten`**.
 
----
-
-### 3.7 Pilar 7 — Kutipan Motivasi Kustom & Mesin Gambar / Animasi GIF (`src/media.rs`)
+### 3.7 Pilar 7 — Foto Polaroid Estetik Bersih, Kutipan Motivasi & Mesin GIF (`src/media.rs`)
+- **Foto Polaroid Estetik Bersih *(Diperbarui v2.3)*:** Tiga bingkai foto/GIF menggantung bersih tanpa lencana `"GIF"`, tanpa pil keterangan bawah, dan tanpa lapisan gelap saat *hover* — klik langsung bingkai untuk memilih foto/GIF dan tulis caption tulisan tangan secara alami.
 - **Kutipan Motivasi Kustom (`QuoteCardWidget` + `QuotesModal`):** Klik kartu untuk berganti kutipan; klik **`Edit`** untuk menambah, menyunting *inline*, atau menghapus kutipan.
 - **Gambar Statis & Animasi `.gif` Terukur:** Polaroid maks `480×480` JPEG 82% atau GIF maks `320 px` / `36 frame`; Custom Wallpaper maks `1920×1080` JPEG 88% atau GIF maks `640×360` / `36 frame`. Timer frame GIF (`100 ms`) hanya aktif saat ada `.gif` terpasang.
 
@@ -258,7 +257,8 @@ Terdiri dari **4 tab terstruktur**:
       "polaroid": true, "schedule": true, "calendar": true, "quote": true,
       "care": true, "timer": true, "journal": true, "sky": true,
       "media": true
-    }
+    },
+    "widget_positions": {}
   },
   "clickable_mode": true,
   "last_active_date": "2026-12-02"

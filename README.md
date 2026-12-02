@@ -1,11 +1,11 @@
-# Meja Digital v2.2 — Star Champs Indonesia
+# Meja Digital v2.3 — Star Champs Indonesia
 
 **Papan kerja pegboard desktop permanen & Cartoon Liquid-Glass Dock untuk Windows 10/11** — dibuat dengan **Native Rust + Slint UI** untuk tim terapis, guru pendamping (*shadow teacher*), dan staf **Special Needs Center Star Champs Indonesia**.
 
 > **Landing Page & Installer Resmi:** [https://eugenewijaya.github.io/sci-dekstop/](https://eugenewijaya.github.io/sci-dekstop/)
 > **Repositori:** [https://github.com/Eugenewijaya/sci-dekstop](https://github.com/Eugenewijaya/sci-dekstop)
 
-![Tampilan Meja Digital v2.2 & Star Champs Cartoon Dock](docs/assets/preview.png)
+![Tampilan Meja Digital v2.3 & Star Champs Cartoon Dock](docs/assets/preview.png)
 
 ---
 
@@ -30,14 +30,15 @@ Jika Anda sudah mengunduh repositori ini, klik ganda [`Install-MejaDigital.bat`]
 
 ---
 
-## Ringkasan Fitur Utama (v2.2)
+## Ringkasan Fitur Utama (v2.3)
 
+- **Atur Posisi Widget Bebas (*Live Drag-to-Move* & Nudge Presisi) *(Baru di v2.3)*:** Buka **Pengaturan → Susunan Jendela** untuk mengaktifkan **`Geser di Papan (Atur Posisi)`** (seret langsung setiap widget & Dock di papan lalu tekan `Selesai` / `Esc`), atau geser koordinat tiap widget ±16 px dengan tombol arah + **`Reset Posisi`**. Seluruh koordinat kustom tersimpan otomatis di `state.json`.
+- **Foto Polaroid Estetik Bersih *(Diperbarui di v2.3)*:** Bingkai foto/GIF tampil bersih tanpa lencana `"GIF"`, tanpa pil teks bawah, dan tanpa lapisan gelap saat *hover* — klik langsung bingkai untuk memilih foto/GIF dan tulis caption secara alami.
 - **Jendela Wallpaper Desktop Permanen (`HWND_BOTTOM`):** Mengisi seluruh area kerja di atas Taskbar (`SPI_GETWORKAREA`), tersembunyi dari `Alt+Tab` (`WS_EX_TOOLWINDOW`), menolak tutup tak sengaja (`Alt+F4` / `WM_CLOSE`), dan otomatis pulih dari `Win+D` (*Show Desktop*).
 - **Star Champs Cartoon Liquid-Glass Dock:** Peluncur pintasan kaca buram krim hangat dengan garis tepi kartun `3px #4A2E1B`, paku keling emas, akses cepat **Musik/Lirik**, **Jurnal**, **Pengaturan**, dan pintasan kustom (`.exe`, berkas, folder, URL) dengan 3 pilihan ukuran (`Kecil`, `Sedang`, `Besar`).
 - **Media Player & Lirik Sinkron Otomatis:** Terhubung langsung ke **Windows GSMTC** (*Global System Media Transport Controls*) untuk membaca judul, artis, durasi, dan kontrol Play/Pause/Prev/Next dari Spotify, YouTube, maupun browser. Lirik sinkron `.lrc` diambil otomatis dari LRCLIB (tanpa API key), disimpan ke **Cache Lokal Offline** (`%LOCALAPPDATA%\MejaDigital\data\lyrics_cache`), serta bisa dicari/diedit manual atau dimatikan total untuk mode 0-byte offline.
-- **Papan Kosongan & Persistensi Anti-Reset:** Instalasi baru mulai 100% bersih tanpa data contoh. Seluruh data papan (`To-Do`, `Sticky Notes`, `Jadwal Sesi`, `Tenggat`, `Kalender & Agenda`, `Kutipan`, `Alat & Ruang`, `Jurnal Observasi`, `Polaroid`, `Dock`) disimpan secara atomik ke `%LOCALAPPDATA%\MejaDigital\data\state.json` (bebas konflik sinkronisasi OneDrive `Documents`) dengan `MoveFileExW` + pemulihan `.last_good`/`.bak`.
-- **Foto Polaroid & Custom Wallpaper GIF Animasi:** Mendukung JPG/PNG/WebP/BMP serta animasi `.gif` (dibatasi resolusi & maks 36 frame agar RAM/CPU tetap ringan).
-- **Panel Pengaturan 4 Tab & Privasi Lokal:** Kendali tema warna papan, visibilitas 13 widget, skala layar (`80%–125%`), ukuran Dock, sakelar Lirik Online, akses folder data, dan pengosongan papan aman 2-klik.
+- **Papan Kosongan & Persistensi Anti-Reset:** Instalasi baru mulai 100% bersih tanpa data contoh. Seluruh data papan (`To-Do`, `Sticky Notes`, `Jadwal Sesi`, `Tenggat`, `Kalender & Agenda`, `Kutipan`, `Alat & Ruang`, `Jurnal Observasi`, `Polaroid`, `Dock`, `Posisi Widget`) disimpan secara atomik ke `%LOCALAPPDATA%\MejaDigital\data\state.json` (bebas konflik sinkronisasi OneDrive `Documents`) dengan `MoveFileExW` + pemulihan `.last_good`/`.bak`.
+- **Panel Pengaturan 4 Tab & Privasi Lokal:** Kendali tema warna papan, visibilitas & posisi 14 komponen, skala layar (`80%–125%`), ukuran Dock, sakelar Lirik Online, akses folder data, dan pengosongan papan aman 2-klik.
 
 ---
 
@@ -98,9 +99,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build_win.ps1
 
 ## English Overview
 
-**Meja Digital v2.2** is a lightweight, native Rust + Slint permanent interactive desktop wallpaper pegboard and Cartoon Liquid-Glass Dock built for **Special Needs Center Star Champs Indonesia** on Windows 10/11 (64-bit).
+**Meja Digital v2.3** is a lightweight, native Rust + Slint permanent interactive desktop wallpaper pegboard and Cartoon Liquid-Glass Dock built for **Special Needs Center Star Champs Indonesia** on Windows 10/11 (64-bit).
 
 - **Footprint:** ~15–45 MB RAM, < 0.2% idle CPU, zero WebView/Electron runtime.
+- **Clean Polaroids & Adjustable Layout (v2.3):** Aesthetic clutter-free Polaroid frames (silent animated GIF support, no badges or hover overlays) plus full live drag-to-move positioning and ±16px precision controls in Settings.
 - **Desktop Persistence:** Anchored at `HWND_BOTTOM` inside `SPI_GETWORKAREA` (`WS_EX_TOOLWINDOW`), immune to accidental `Alt+F4` and auto-restoring from `Win+D`.
 - **Zero-Reset Local Storage:** Atomic Win32 `MoveFileExW` saves to `%LOCALAPPDATA%\MejaDigital\data\state.json` (outside OneDrive sync locks).
 - **Live Media & Synced Lyrics:** Reads Windows GSMTC media sessions (Spotify, YouTube, browsers), fetches synced `.lrc` lyrics via LRCLIB with local offline caching (and a toggle for strict 0-byte offline mode).

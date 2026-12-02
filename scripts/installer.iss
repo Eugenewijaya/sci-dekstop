@@ -1,12 +1,12 @@
 ; ============================================================================
-; Meja Digital v2.2 — Star Champs Indonesia
+; Meja Digital v2.3 — Star Champs Indonesia
 ; Inno Setup 6 User-Level Installer (NO Admin / NO UAC Required)
 ; Output: ..\docs\downloads\MejaDigital-StarChamps-Setup.exe
 ; ============================================================================
 
 #define MyAppName "Meja Digital - Star Champs Indonesia"
 #define MyAppShortName "Meja Digital - Star Champs"
-#define MyAppVersion "2.2.0"
+#define MyAppVersion "2.3.0"
 #define MyAppPublisher "Special Needs Center Star Champs Indonesia"
 #define MyAppURL "https://eugenewijaya.github.io/sci-dekstop/"
 #define MyAppExeName "MejaDigital.exe"
@@ -15,7 +15,7 @@
 AppId={{8E9D5C4F-2A7B-4C81-9E3A-6F2C8B1D4A55}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
-AppVerName=Meja Digital v2.2 — Star Champs Indonesia
+AppVerName=Meja Digital v2.3 — Star Champs Indonesia
 AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL=https://github.com/Eugenewijaya/sci-dekstop
@@ -37,7 +37,7 @@ CloseApplications=yes
 RestartApplications=no
 UninstallDisplayIcon={app}\{#MyAppExeName}
 UninstallDisplayName={#MyAppName}
-VersionInfoVersion=2.2.0.0
+VersionInfoVersion=2.3.0.0
 VersionInfoCompany={#MyAppPublisher}
 VersionInfoDescription=Installer Meja Digital & Star Champs Cartoon Dock
 
@@ -46,7 +46,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Messages]
 WelcomeLabel1=Selamat Datang di Pemasangan Meja Digital
-WelcomeLabel2=Installer ini akan memasang Meja Digital v2.2 — Star Champs Indonesia langsung ke akun Windows Anda tanpa perlu hak Administrator (tanpa UAC).%n%nSeluruh data papan, catatan, dan pengaturan lama di folder data Anda akan tetap aman.%n%nKlik Next untuk melanjutkan.
+WelcomeLabel2=Installer ini akan memasang Meja Digital v2.3 — Star Champs Indonesia langsung ke akun Windows Anda tanpa perlu hak Administrator (tanpa UAC).%n%nSeluruh data papan, catatan, dan pengaturan lama di folder data Anda akan tetap aman.%n%nKlik Next untuk melanjutkan.
 FinishedHeadingLabel=Meja Digital Siap Digunakan!
 FinishedLabelNoIcons=Meja Digital — Star Champs Indonesia telah terpasang di komputer Anda.
 FinishedLabel=Meja Digital — Star Champs Indonesia telah terpasang. Klik Finish untuk langsung menjalankan Meja Digital sebagai wallpaper desktop permanen.
@@ -63,8 +63,8 @@ Name: "{app}\data"; Flags: uninsneveruninstall
 Source: "C:\Users\SM Specialist\.cargo-target-meja-digital\release\meja-digital.exe"; DestDir: "{app}"; DestName: "MejaDigital.exe"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\{#MyAppShortName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Comment: "Meja Digital v2.2 — Star Champs Indonesia"
-Name: "{autodesktop}\{#MyAppShortName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Comment: "Meja Digital v2.2 — Star Champs Indonesia"; Tasks: desktopicon
+Name: "{autoprograms}\{#MyAppShortName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Comment: "Meja Digital v2.3 — Star Champs Indonesia"
+Name: "{autodesktop}\{#MyAppShortName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; Comment: "Meja Digital v2.3 — Star Champs Indonesia"; Tasks: desktopicon
 
 [Registry]
 ; Properly quoted path for Windows Startup (handles spaces in user profile folder names)

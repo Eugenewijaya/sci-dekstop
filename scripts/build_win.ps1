@@ -1,5 +1,5 @@
-﻿# Build, Package, Install & Apply Script — Meja Digital v2.2 Star Champs Indonesia (Windows)
-# Permanent Desktop Wallpaper Window + Media Player & Synced Lyrics + Inno Setup Installer
+﻿# Build, Package, Install & Apply Script — Meja Digital v2.3 Star Champs Indonesia (Windows)
+# Permanent Desktop Wallpaper Window + Clean Polaroids + Adjustable Widget Positions + Media & Synced Lyrics + Inno Setup Installer
 # Preserves %LOCALAPPDATA%\MejaDigital\data\state.json, photos/ and lyrics_cache/ across upgrades!
 $ErrorActionPreference = "Stop"
 
@@ -17,7 +17,7 @@ Write-Host "[1/6] Menjalankan unit test (cargo test --offline)..." -ForegroundCo
 cargo test --offline
 if ($LASTEXITCODE -ne 0) { throw "cargo test gagal dengan exit code $LASTEXITCODE" }
 
-Write-Host "[2/6] Kompilasi release native Rust + Slint Software Renderer (v2.2)..." -ForegroundColor Cyan
+Write-Host "[2/6] Kompilasi release native Rust + Slint Software Renderer (v2.3)..." -ForegroundColor Cyan
 cargo build --release --offline
 if ($LASTEXITCODE -ne 0) { throw "cargo build --release gagal dengan exit code $LASTEXITCODE" }
 
@@ -74,7 +74,7 @@ $StartShortcutPath = Join-Path $StartMenu "Meja Digital - Star Champs.lnk"
 $StartShortcut = $WshShell.CreateShortcut($StartShortcutPath)
 $StartShortcut.TargetPath = $ExeDest
 $StartShortcut.WorkingDirectory = $InstallDir
-$StartShortcut.Description = "Meja Digital v2.2 - Star Champs Indonesia (Permanent Desktop Wallpaper + Media & Lirik)"
+$StartShortcut.Description = "Meja Digital v2.3 - Star Champs Indonesia (Permanent Desktop Wallpaper + Layout Position Editor)"
 $StartShortcut.Save()
 
 $DesktopDir = [Environment]::GetFolderPath("Desktop")
@@ -83,14 +83,14 @@ if ($DesktopDir -and (Test-Path $DesktopDir)) {
     $DesktopShortcut = $WshShell.CreateShortcut($DesktopShortcutPath)
     $DesktopShortcut.TargetPath = $ExeDest
     $DesktopShortcut.WorkingDirectory = $InstallDir
-    $DesktopShortcut.Description = "Meja Digital v2.2 - Star Champs Indonesia"
+    $DesktopShortcut.Description = "Meja Digital v2.3 - Star Champs Indonesia"
     $DesktopShortcut.Save()
 }
 
 # Ensure Windows Startup registry entry is properly quoted for paths with spaces
 Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name "MejaDigitalStarChamps" -Value "`"$ExeDest`""
 
-Write-Host "[6/6] Menjalankan Meja Digital v2.2 secara persisten & audit RAM..." -ForegroundColor Cyan
+Write-Host "[6/6] Menjalankan Meja Digital v2.3 secara persisten & audit RAM..." -ForegroundColor Cyan
 Start-Process "explorer.exe" -ArgumentList "`"$ExeDest`""
 Start-Sleep -Seconds 3
 

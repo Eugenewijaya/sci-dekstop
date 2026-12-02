@@ -102,6 +102,14 @@ export struct LyricRow {
     is-active: bool,
 }
 
+export struct WidgetLayoutRow {
+    key: string,
+    label: string,
+    visible: bool,
+    x: int,
+    y: int,
+}
+
 export global Theme {
     // 5 Core Star Champs Colors + Warm Shades
     out property <color> cream: #F8F3E6;
@@ -553,5 +561,150 @@ export component TactileButton inherits Rectangle {
         enabled: root.enabled;
         mouse-cursor: root.enabled ? pointer : default;
         clicked => { root.clicked(); }
+    }
+}
+
+// Crisp Vector Directional Arrow Icon (dir: 0=Left, 1=Right, 2=Up, 3=Down — zero missing Unicode glyphs)
+export component ArrowIcon inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <int> dir: 0;
+    in property <color> fill-color: Theme.brown-dark;
+    width: 10px * s;
+    height: 10px * s;
+    background: transparent;
+
+    if root.dir == 0 : Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 12;
+        viewbox-height: 12;
+        fill: root.fill-color;
+        MoveTo { x: 9.2; y: 1.8; }
+        LineTo { x: 2.4; y: 6.0; }
+        LineTo { x: 9.2; y: 10.2; }
+        Close {}
+    }
+
+    if root.dir == 1 : Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 12;
+        viewbox-height: 12;
+        fill: root.fill-color;
+        MoveTo { x: 2.8; y: 1.8; }
+        LineTo { x: 9.6; y: 6.0; }
+        LineTo { x: 2.8; y: 10.2; }
+        Close {}
+    }
+
+    if root.dir == 2 : Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 12;
+        viewbox-height: 12;
+        fill: root.fill-color;
+        MoveTo { x: 6.0; y: 2.2; }
+        LineTo { x: 10.4; y: 9.2; }
+        LineTo { x: 1.6; y: 9.2; }
+        Close {}
+    }
+
+    if root.dir == 3 : Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 12;
+        viewbox-height: 12;
+        fill: root.fill-color;
+        MoveTo { x: 1.6; y: 2.8; }
+        LineTo { x: 10.4; y: 2.8; }
+        LineTo { x: 6.0; y: 9.8; }
+        Close {}
+    }
+}
+
+// Reusable Live Drag-to-Move Overlay shown over visible widgets ONLY during layout-edit-mode
+export component DragOverlay inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <bool> active: false;
+    in property <string> widget-key: "";
+    in property <string> widget-label: "";
+    in-out property <float> pos-x: 0.0;
+    in-out property <float> pos-y: 0.0;
+    in property <float> min-x: 0.0;
+    in property <float> max-x: 1560.0;
+    in property <float> min-y: 0.0;
+    in property <float> max-y: 920.0;
+
+    callback commit-move(string, float, float);
+
+    property <bool> is-dragging: false;
+
+    visible: root.active;
+    border-radius: 14px * s;
+    background: root.is-dragging ? #FFD52D66 : (drag-ta.has-hover ? #FFD52D55 : #FFD52D44);
+    border-width: max(2px, 3px * s);
+    border-color: Theme.border;
+
+    drag-ta := TouchArea {
+        width: parent.width;
+        height: parent.height;
+        mouse-cursor: root.is-dragging ? grabbing : grab;
+
+        pointer-event(ev) => {
+            if (ev.kind == PointerEventKind.down) {
+                root.is-dragging = true;
+            } else if (ev.kind == PointerEventKind.up || ev.kind == PointerEventKind.cancel) {
+                if (root.is-dragging) {
+                    root.is-dragging = false;
+                    root.commit-move(
+                        root.widget-key,
+                        round(clamp(root.pos-x, root.min-x, root.max-x)),
+                        round(clamp(root.pos-y, root.min-y, root.max-y))
+                    );
+                }
+            }
+        }
+
+        moved => {
+            if (self.pressed && root.s > 0.0) {
+                root.pos-x = clamp(root.pos-x + (self.mouse-x - self.pressed-x) / (1px * root.s), root.min-x, root.max-x);
+                root.pos-y = clamp(root.pos-y + (self.mouse-y - self.pressed-y) / (1px * root.s), root.min-y, root.max-y);
+            }
+        }
+    }
+
+    // Centered tactile pill badge: "GESER • <Nama>"
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: min(parent.width - 10px * root.s, lbl-txt.preferred-width + 20px * root.s);
+        height: min(parent.height - 6px * root.s, 26px * root.s);
+        border-radius: 10px * root.s;
+        background: root.is-dragging ? Theme.yellow : Theme.cream-paper;
+        border-width: max(1.5px, 2px * root.s);
+        border-color: Theme.border;
+
+        lbl-txt := Text {
+            text: "GESER • " + root.widget-label;
+            color: Theme.brown-dark;
+            font-family: Theme.font-display;
+            font-size: 11px * root.s;
+            font-weight: 700;
+            letter-spacing: 0.4px * root.s;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: elide;
+            x: 6px * root.s;
+            width: parent.width - 12px * root.s;
+            height: parent.height;
+        }
     }
 }

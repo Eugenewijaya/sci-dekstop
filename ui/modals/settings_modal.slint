@@ -1,4 +1,30 @@
-import { Theme, PegCard, TactileButton, CartoonSwitch, GearIcon } from "../theme.slint";
+import { Theme, PegCard, TactileButton, CartoonSwitch, GearIcon, ArrowIcon, WidgetLayoutRow } from "../theme.slint";
+
+component NudgeIconButton inherits Rectangle {
+    in property <float> s: 1.0;
+    in property <int> dir: 0; // 0=left, 1=right, 2=up, 3=down
+    callback clicked();
+
+    width: 28px * s;
+    height: 26px * s;
+    border-radius: 7px * s;
+    background: ta.pressed ? Theme.yellow : (ta.has-hover ? Theme.yellow-soft : Theme.cream-paper);
+    border-width: max(1px, 1.5px * s);
+    border-color: Theme.border;
+
+    ArrowIcon {
+        s: root.s * 0.95;
+        dir: root.dir;
+        fill-color: Theme.brown-dark;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
 
 // Modal: Pengaturan Meja Digital & Susunan Jendela (4 Tab Lengkap)
 export component SettingsModal inherits Rectangle {
@@ -13,19 +39,8 @@ export component SettingsModal inherits Rectangle {
     in property <bool> wallpaper-is-gif: false;
     in property <bool> show-pegboard-dots: true;
 
-    // Tab 1: Susunan Jendela (Widget Visibility)
-    in property <bool> vis-todo: true;
-    in property <bool> vis-media: true;
-    in property <bool> vis-shelf: true;
-    in property <bool> vis-polaroid: true;
-    in property <bool> vis-schedule: true;
-    in property <bool> vis-calendar: true;
-    in property <bool> vis-quote: true;
-    in property <bool> vis-care: true;
-    in property <bool> vis-timer: true;
-    in property <bool> vis-journal: true;
-    in property <bool> vis-sky: true;
-    in property <bool> vis-sticky: true;
+    // Tab 1: Susunan Jendela & Posisi Widget
+    in property <[WidgetLayoutRow]> widget-layout-rows: [];
 
     // Tab 2: Dock & Ukuran
     in property <float> user-ui-scale: 1.0;
@@ -49,6 +64,10 @@ export component SettingsModal inherits Rectangle {
     callback toggle-pegboard-dots(bool);
     callback toggle-widget(string, bool);
     callback show-all-widgets();
+    callback enter-layout-edit-mode();
+    callback nudge-widget-pos(string, float, float);
+    callback reset-widget-pos(string);
+    callback reset-all-positions();
     callback set-ui-scale(float);
     callback toggle-show-dock(bool);
     callback set-dock-size(int);
@@ -467,129 +486,284 @@ export component SettingsModal inherits Rectangle {
                     }
 
                     // ==========================================
-                    // TAB 1: SUSUNAN JENDELA (WIDGET VISIBILITY)
+                    // TAB 1: SUSUNAN JENDELA & ATUR POSISI WIDGET
                     // ==========================================
                     if root.active-tab == 1 : VerticalLayout {
                         spacing: 12px * s;
 
-                        HorizontalLayout {
-                            alignment: space-between;
-                            height: 34px * s;
+                        // Prominent Top Toolbar Card
+                        Rectangle {
+                            border-radius: 14px * s;
+                            background: Theme.cream;
+                            border-width: max(1.5px, 2px * s);
+                            border-color: Theme.border;
 
-                            Text {
-                                text: "PILIH WIDGET YANG TAMPIL DI PAPAN MEJA DIGITAL";
-                                color: Theme.brown-dark;
-                                font-family: Theme.font-display;
-                                font-size: 14.5px * s;
-                                font-weight: 700;
-                                letter-spacing: 0.6px * s;
-                                vertical-alignment: center;
-                            }
+                            VerticalLayout {
+                                padding: 12px * s;
+                                spacing: 10px * s;
 
-                            TactileButton {
-                                s: root.s;
-                                width: 176px * s;
-                                height: 32px * s;
-                                label: "Tampilkan Semua";
-                                bg: Theme.green-soft;
-                                fg: Theme.brown-dark;
-                                font-sz: 12px * s;
-                                clicked => { root.show-all-widgets(); }
+                                Text {
+                                    text: "ATUR POSISI & SUSUNAN WIDGET DI PAPAN";
+                                    color: Theme.brown-dark;
+                                    font-family: Theme.font-display;
+                                    font-size: 14px * s;
+                                    font-weight: 700;
+                                    letter-spacing: 0.6px * s;
+                                }
+
+                                Text {
+                                    text: "Seret widget langsung di papan atau gunakan tombol arah (+/-16 px) di daftar bawah untuk posisi presisi. Perubahan tersimpan otomatis.";
+                                    color: Theme.brown-muted;
+                                    font-family: Theme.font-body;
+                                    font-size: 11.5px * s;
+                                    wrap: word-wrap;
+                                }
+
+                                HorizontalLayout {
+                                    height: 38px * s;
+                                    spacing: 10px * s;
+
+                                    TactileButton {
+                                        s: root.s;
+                                        width: 244px * s;
+                                        height: 36px * s;
+                                        label: "Geser di Papan (Atur Posisi)";
+                                        bg: Theme.yellow;
+                                        fg: Theme.brown-dark;
+                                        font-sz: 12.5px * s;
+                                        clicked => {
+                                            root.confirm-clear = false;
+                                            root.enter-layout-edit-mode();
+                                        }
+                                    }
+
+                                    TactileButton {
+                                        s: root.s;
+                                        width: 142px * s;
+                                        height: 36px * s;
+                                        label: "Reset Posisi";
+                                        bg: Theme.blue-soft;
+                                        fg: Theme.brown-dark;
+                                        font-sz: 12px * s;
+                                        clicked => { root.reset-all-positions(); }
+                                    }
+
+                                    TactileButton {
+                                        s: root.s;
+                                        width: 164px * s;
+                                        height: 36px * s;
+                                        label: "Tampilkan Semua";
+                                        bg: Theme.green-soft;
+                                        fg: Theme.brown-dark;
+                                        font-sz: 12px * s;
+                                        clicked => { root.show-all-widgets(); }
+                                    }
+
+                                    Rectangle { horizontal-stretch: 1; background: transparent; }
+                                }
                             }
                         }
 
-                        HorizontalLayout {
-                            spacing: 14px * s;
+                        // Daftar Widget & Posisi Header Strip
+                        Rectangle {
+                            height: 28px * s;
+                            border-radius: 8px * s;
+                            background: Theme.cream-deep;
+                            border-width: max(1px, 1.5px * s);
+                            border-color: Theme.border;
 
-                            // Left column (7 switches)
-                            VerticalLayout {
-                                horizontal-stretch: 1;
+                            HorizontalLayout {
+                                padding-left: 12px * s;
+                                padding-right: 10px * s;
                                 spacing: 8px * s;
 
-                                CartoonSwitch {
-                                    s: root.s;
-                                    checked: root.vis-todo;
-                                    label: "To-Do Clipboard (Tugas Hari Ini)";
-                                    toggled(v) => { root.toggle-widget("todo", v); }
+                                Text {
+                                    horizontal-stretch: 1;
+                                    text: "DAFTAR WIDGET & POSISI";
+                                    color: Theme.brown-dark;
+                                    font-family: Theme.font-display;
+                                    font-size: 11.5px * s;
+                                    font-weight: 700;
+                                    letter-spacing: 0.5px * s;
+                                    vertical-alignment: center;
                                 }
-                                CartoonSwitch {
-                                    s: root.s;
-                                    checked: root.vis-media;
-                                    label: "Media & Lirik (Now Playing)";
-                                    toggled(v) => { root.toggle-widget("media", v); }
+
+                                Text {
+                                    width: 86px * s;
+                                    text: "STATUS";
+                                    color: Theme.brown-dark;
+                                    font-family: Theme.font-display;
+                                    font-size: 11px * s;
+                                    font-weight: 700;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
                                 }
-                                CartoonSwitch {
-                                    s: root.s;
-                                    checked: root.vis-shelf;
-                                    label: "Rak Pajangan Star Champs";
-                                    toggled(v) => { root.toggle-widget("shelf", v); }
+
+                                Text {
+                                    width: 96px * s;
+                                    text: "POSISI (X, Y)";
+                                    color: Theme.brown-dark;
+                                    font-family: Theme.font-display;
+                                    font-size: 11px * s;
+                                    font-weight: 700;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
                                 }
-                                CartoonSwitch {
-                                    s: root.s;
-                                    checked: root.vis-polaroid;
-                                    label: "Foto Polaroid (3 Bingkai + GIF)";
-                                    toggled(v) => { root.toggle-widget("polaroid", v); }
-                                }
-                                CartoonSwitch {
-                                    s: root.s;
-                                    checked: root.vis-schedule;
-                                    label: "Jadwal Sesi & Tenggat";
-                                    toggled(v) => { root.toggle-widget("schedule", v); }
-                                }
-                                CartoonSwitch {
-                                    s: root.s;
-                                    checked: root.vis-calendar;
-                                    label: "Kalender & Agenda";
-                                    toggled(v) => { root.toggle-widget("calendar", v); }
-                                }
-                                CartoonSwitch {
-                                    s: root.s;
-                                    checked: root.vis-quote;
-                                    label: "Kartu Kutipan Motivasi";
-                                    toggled(v) => { root.toggle-widget("quote", v); }
+
+                                Text {
+                                    width: 162px * s;
+                                    text: "GESER (+/-16) & RESET";
+                                    color: Theme.brown-dark;
+                                    font-family: Theme.font-display;
+                                    font-size: 11px * s;
+                                    font-weight: 700;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
                                 }
                             }
+                        }
 
-                            // Right column (6 switches)
-                            VerticalLayout {
-                                horizontal-stretch: 1;
-                                spacing: 8px * s;
+                        // Scrollable List of All Widgets + Visibility + Coordinates + Nudge/Reset Controls
+                        VerticalLayout {
+                            spacing: 6px * s;
 
-                                CartoonSwitch {
-                                    s: root.s;
-                                    checked: root.vis-care;
-                                    label: "Alat & Ruang Terapi";
-                                    toggled(v) => { root.toggle-widget("care", v); }
-                                }
-                                CartoonSwitch {
-                                    s: root.s;
-                                    checked: root.vis-timer;
-                                    label: "Fokus FM (Timer Sesi)";
-                                    toggled(v) => { root.toggle-widget("timer", v); }
-                                }
-                                CartoonSwitch {
-                                    s: root.s;
-                                    checked: root.vis-journal;
-                                    label: "Jurnal Observasi";
-                                    toggled(v) => { root.toggle-widget("journal", v); }
-                                }
-                                CartoonSwitch {
-                                    s: root.s;
-                                    checked: root.vis-sky;
-                                    label: "Jendela Langit";
-                                    toggled(v) => { root.toggle-widget("sky", v); }
-                                }
-                                CartoonSwitch {
-                                    s: root.s;
-                                    checked: root.vis-sticky;
-                                    label: "Sticky Notes (Catatan Tempel)";
-                                    toggled(v) => { root.toggle-widget("sticky", v); }
-                                }
-                                CartoonSwitch {
-                                    s: root.s;
-                                    checked: root.show-dock;
-                                    label: "Cartoon Liquid-Glass Dock";
-                                    toggled(v) => { root.toggle-show-dock(v); }
+                            for row in root.widget-layout-rows : Rectangle {
+                                height: 40px * s;
+                                border-radius: 10px * s;
+                                background: row.visible ? Theme.cream : #EAE2D3;
+                                border-width: max(1.5px, 2px * s);
+                                border-color: Theme.border;
+
+                                HorizontalLayout {
+                                    padding-left: 12px * s;
+                                    padding-right: 10px * s;
+                                    spacing: 8px * s;
+
+                                    // Widget Label
+                                    Text {
+                                        horizontal-stretch: 1;
+                                        text: row.label;
+                                        color: row.visible ? Theme.brown-dark : Theme.brown-muted;
+                                        font-family: Theme.font-body;
+                                        font-size: 12.5px * s;
+                                        font-weight: 700;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+
+                                    // Visibility Toggle Pill (Aktif / Sembunyi)
+                                    Rectangle {
+                                        width: 86px * s;
+                                        height: 26px * s;
+                                        y: (parent.height - self.height) / 2;
+                                        border-radius: 13px * s;
+                                        background: row.visible
+                                            ? (vis-ta.has-hover ? Theme.green.darker(0.08) : Theme.green)
+                                            : (vis-ta.has-hover ? #C0B39D : #CFC4B0);
+                                        border-width: max(1px, 1.5px * s);
+                                        border-color: Theme.border;
+
+                                        Text {
+                                            text: row.visible ? "Aktif" : "Sembunyi";
+                                            color: row.visible ? Theme.cream-paper : Theme.brown-dark;
+                                            font-family: Theme.font-body;
+                                            font-size: 11px * s;
+                                            font-weight: 700;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                            width: parent.width;
+                                            height: parent.height;
+                                        }
+
+                                        vis-ta := TouchArea {
+                                            mouse-cursor: pointer;
+                                            clicked => { root.toggle-widget(row.key, !row.visible); }
+                                        }
+                                    }
+
+                                    // Coordinate Readout (x, y)
+                                    Rectangle {
+                                        width: 96px * s;
+                                        height: 26px * s;
+                                        y: (parent.height - self.height) / 2;
+                                        border-radius: 7px * s;
+                                        background: Theme.cream-paper;
+                                        border-width: max(1px, 1.5px * s);
+                                        border-color: #C7B9A2;
+
+                                        Text {
+                                            text: row.x + ", " + row.y;
+                                            color: Theme.brown-dark;
+                                            font-family: Theme.font-lcd;
+                                            font-size: 16px * s;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                            width: parent.width;
+                                            height: parent.height;
+                                        }
+                                    }
+
+                                    // 4 Directional Vector Nudge Buttons + Reset Button (R)
+                                    HorizontalLayout {
+                                        width: 162px * s;
+                                        spacing: 4px * s;
+                                        alignment: center;
+
+                                        NudgeIconButton {
+                                            s: root.s;
+                                            dir: 0;
+                                            y: (parent.height - self.height) / 2;
+                                            clicked => { root.nudge-widget-pos(row.key, -16.0, 0.0); }
+                                        }
+
+                                        NudgeIconButton {
+                                            s: root.s;
+                                            dir: 1;
+                                            y: (parent.height - self.height) / 2;
+                                            clicked => { root.nudge-widget-pos(row.key, 16.0, 0.0); }
+                                        }
+
+                                        NudgeIconButton {
+                                            s: root.s;
+                                            dir: 2;
+                                            y: (parent.height - self.height) / 2;
+                                            clicked => { root.nudge-widget-pos(row.key, 0.0, -16.0); }
+                                        }
+
+                                        NudgeIconButton {
+                                            s: root.s;
+                                            dir: 3;
+                                            y: (parent.height - self.height) / 2;
+                                            clicked => { root.nudge-widget-pos(row.key, 0.0, 16.0); }
+                                        }
+
+                                        Rectangle {
+                                            width: 34px * s;
+                                            height: 26px * s;
+                                            y: (parent.height - self.height) / 2;
+                                            border-radius: 7px * s;
+                                            background: rst-ta.pressed ? Theme.yellow : (rst-ta.has-hover ? Theme.blue-soft : Theme.yellow-soft);
+                                            border-width: max(1px, 1.5px * s);
+                                            border-color: Theme.border;
+
+                                            Text {
+                                                text: "R";
+                                                color: Theme.brown-dark;
+                                                font-family: Theme.font-display;
+                                                font-size: 12px * s;
+                                                font-weight: 700;
+                                                horizontal-alignment: center;
+                                                vertical-alignment: center;
+                                                width: parent.width;
+                                                height: parent.height;
+                                            }
+
+                                            rst-ta := TouchArea {
+                                                mouse-cursor: pointer;
+                                                clicked => { root.reset-widget-pos(row.key); }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -781,7 +955,7 @@ export component SettingsModal inherits Rectangle {
                                 }
 
                                 Text {
-                                    text: "Meja Digital v2.2 menyimpan semua catatan, jadwal, foto, dan jurnal secara lokal di perangkat Anda, dengan jendela wallpaper desktop permanen (selalu di belakang jendela kerja & otomatis pulih setelah Win+D). Untuk menutup aplikasi, gunakan menu 'Keluar' di ikon system tray.";
+                                    text: "Meja Digital v2.3 menyimpan semua catatan, jadwal, posisi widget, foto, dan jurnal secara lokal di perangkat Anda, dengan jendela wallpaper desktop permanen (selalu di belakang jendela kerja & otomatis pulih setelah Win+D). Untuk menutup aplikasi, gunakan menu 'Keluar' di ikon system tray.";
                                     color: Theme.brown-muted;
                                     font-family: Theme.font-body;
                                     font-size: 12px * s;

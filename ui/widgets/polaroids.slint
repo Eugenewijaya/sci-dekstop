@@ -55,56 +55,12 @@ component PolaroidFrame inherits Rectangle {
                 image-fit: cover;
             }
 
-            // Animated GIF indicator pill
-            if root.data.has-custom && root.data.is-gif : Rectangle {
-                x: parent.width - 36px * s;
-                y: 6px * s;
-                width: 30px * s;
-                height: 16px * s;
-                border-radius: 8px * s;
-                background: Theme.yellow;
-                border-width: max(1px, 1.5px * s);
-                border-color: Theme.border;
-
-                Text {
-                    text: "GIF";
-                    color: Theme.brown-dark;
-                    font-family: Theme.font-display;
-                    font-size: 9.5px * s;
-                    font-weight: 700;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                    width: parent.width;
-                    height: parent.height;
-                }
-            }
-
-            // Hover overlay hint
-            Rectangle {
-                visible: photo-ta.has-hover || clr-ta.has-hover;
-                width: parent.width;
-                height: parent.height;
-                background: #3A2414AA;
-
-                Text {
-                    text: "Pilih Foto / GIF";
-                    color: Theme.cream-paper;
-                    font-family: Theme.font-display;
-                    font-size: 13.5px * s;
-                    font-weight: 700;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                    width: parent.width;
-                    height: parent.height;
-                }
-            }
-
             photo-ta := TouchArea {
                 mouse-cursor: pointer;
                 clicked => { root.pick-photo(root.data.slot); }
             }
 
-            // Optional clear custom photo button on hover
+            // Subtle clear custom photo button on hover (clean aesthetic, no dark overlay)
             Rectangle {
                 visible: root.data.has-custom && (photo-ta.has-hover || clr-ta.has-hover);
                 x: 6px * s;
@@ -194,7 +150,7 @@ component PolaroidFrame inherits Rectangle {
     }
 }
 
-// Widget 5: Foto Polaroid (450, 84, 470x278)
+// Widget 5: Foto Polaroid (450, 88, 470x246) — Clean aesthetic frames (zero overlay clutter)
 export component PolaroidsWidget inherits Rectangle {
     in property <float> s: 1.0;
     in property <PolaroidData> photo1;
@@ -206,7 +162,7 @@ export component PolaroidsWidget inherits Rectangle {
     callback edit-caption(int, string);
 
     width: 470px * s;
-    height: 278px * s;
+    height: 246px * s;
     background: transparent;
 
     // Hanging twine / peg wire behind polaroids
@@ -217,30 +173,6 @@ export component PolaroidsWidget inherits Rectangle {
         height: max(2px, 3px * s);
         border-radius: 2px * s;
         background: Theme.brown;
-    }
-
-    // Sub-label at bottom
-    Rectangle {
-        x: (parent.width - 252px * s) / 2;
-        y: 248px * s;
-        width: 252px * s;
-        height: 24px * s;
-        border-radius: 12px * s;
-        background: Theme.cream-deep;
-        border-width: max(1.5px, 2px * s);
-        border-color: Theme.border;
-
-        Text {
-            text: "Klik bingkai untuk Foto / GIF • Ketik caption";
-            color: Theme.brown;
-            font-family: Theme.font-body;
-            font-size: 10.5px * s;
-            font-weight: 600;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-            width: parent.width;
-            height: parent.height;
-        }
     }
 
     PolaroidFrame {

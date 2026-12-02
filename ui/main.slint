@@ -1,5 +1,7 @@
 import {
     Theme,
+    TactileButton,
+    DragOverlay,
     TodoRow,
     StickyNoteData,
     PolaroidData,
@@ -12,6 +14,7 @@ import {
     QuoteRow,
     DockItemData,
     LyricRow,
+    WidgetLayoutRow,
 } from "theme.slint";
 
 import { TopBar } from "widgets/top_bar.slint";
@@ -51,6 +54,7 @@ export {
     QuoteRow,
     DockItemData,
     LyricRow,
+    WidgetLayoutRow,
 }
 
 export component MainWindow inherits Window {
@@ -100,6 +104,43 @@ export component MainWindow inherits Window {
     in-out property <bool> vis-timer: true;
     in-out property <bool> vis-journal: true;
     in-out property <bool> vis-sky: true;
+
+    // === Widget Layout Edit Mode & Dynamic Coordinates (1600x960 stage) ===
+    in-out property <bool> layout-edit-mode: false;
+    in-out property <[WidgetLayoutRow]> widget-layout-rows: [];
+    in-out property <float> pos-top-bar-x: 40.0;
+    in-out property <float> pos-top-bar-y: 26.0;
+    in-out property <float> pos-shelf-x: 40.0;
+    in-out property <float> pos-shelf-y: 88.0;
+    in-out property <float> pos-todo-x: 40.0;
+    in-out property <float> pos-todo-y: 266.0;
+    in-out property <float> pos-media-x: 40.0;
+    in-out property <float> pos-media-y: 690.0;
+    in-out property <float> pos-sticky-btn-x: 40.0;
+    in-out property <float> pos-sticky-btn-y: 908.0;
+    in-out property <float> pos-polaroid-x: 450.0;
+    in-out property <float> pos-polaroid-y: 88.0;
+    in-out property <float> pos-schedule-x: 450.0;
+    in-out property <float> pos-schedule-y: 374.0;
+    in-out property <float> pos-calendar-x: 935.0;
+    in-out property <float> pos-calendar-y: 26.0;
+    in-out property <float> pos-quote-x: 935.0;
+    in-out property <float> pos-quote-y: 612.0;
+    in-out property <float> pos-care-x: 1113.0;
+    in-out property <float> pos-care-y: 612.0;
+    in-out property <float> pos-timer-x: 1300.0;
+    in-out property <float> pos-timer-y: 26.0;
+    in-out property <float> pos-journal-x: 1308.0;
+    in-out property <float> pos-journal-y: 370.0;
+    in-out property <float> pos-sky-x: 1300.0;
+    in-out property <float> pos-sky-y: 524.0;
+    in-out property <float> pos-dock-x: 0.0;
+    in-out property <float> pos-dock-y: 0.0;
+
+    callback move-widget(string, float, float);
+    callback nudge-widget-pos(string, float, float);
+    callback reset-widget-pos(string);
+    callback reset-all-positions();
 
     // === Widget 1: Top Bar ===
     in-out property <string> date-text: "Rabu, 2 Desember 2026";
@@ -288,13 +329,14 @@ export component MainWindow inherits Window {
     callback open-data-folder();
     callback clear-all-content();
 
-    // Global Esc key handler to close any open modal cleanly
+    // Global Esc key handler to close any open modal or exit layout edit mode cleanly
     key-scope := FocusScope {
         width: parent.width;
         height: parent.height;
         key-pressed(event) => {
             if (event.text == Key.Escape) {
-                if (root.journal-modal-open
+                if (root.layout-edit-mode
+                    || root.journal-modal-open
                     || root.schedule-modal-open
                     || root.hygiene-modal-open
                     || root.quotes-modal-open
@@ -302,6 +344,7 @@ export component MainWindow inherits Window {
                     || root.lyrics-modal-open
                     || root.settings-modal-open)
                 {
+                    root.layout-edit-mode = false;
                     root.journal-modal-open = false;
                     root.schedule-modal-open = false;
                     root.hygiene-modal-open = false;
@@ -342,37 +385,38 @@ export component MainWindow inherits Window {
         y: root.top-inset * 1px + ((root.height - (root.top-inset + root.bottom-inset) * 1px) - self.height) / 2;
         background: transparent;
 
-        // 1. Bilah Atas (40, 26)
-        TopBar {
+        // 1. Bilah Atas
+        w-top-bar := TopBar {
             visible: root.vis-top-bar;
             s: stage.s;
-            x: 40px * stage.s;
-            y: 26px * stage.s;
+            x: root.pos-top-bar-x * 1px * stage.s;
+            y: root.pos-top-bar-y * 1px * stage.s;
             date-text: root.date-text;
             clock-text: root.clock-text;
             greeting-text: root.greeting-text;
             show-logo: root.show-logo;
             open-settings => {
+                root.layout-edit-mode = false;
                 root.settings-modal-open = true;
                 root.open-settings();
                 key-scope.focus();
             }
         }
 
-        // 2. Rak Pajangan (40, 88, 380x165)
-        ShelfWidget {
+        // 2. Rak Pajangan
+        w-shelf := ShelfWidget {
             visible: root.vis-shelf;
             s: stage.s;
-            x: 40px * stage.s;
-            y: 88px * stage.s;
+            x: root.pos-shelf-x * 1px * stage.s;
+            y: root.pos-shelf-y * 1px * stage.s;
         }
 
-        // 3. To-Do Clipboard (40, 266, 380x404)
-        TodoClipboard {
+        // 3. To-Do Clipboard
+        w-todo := TodoClipboard {
             visible: root.vis-todo;
             s: stage.s;
-            x: 40px * stage.s;
-            y: 266px * stage.s;
+            x: root.pos-todo-x * 1px * stage.s;
+            y: root.pos-todo-y * 1px * stage.s;
             items: root.todos;
             done-count: root.todo-done-count;
             total-count: root.todo-total-count;
@@ -381,12 +425,12 @@ export component MainWindow inherits Window {
             add-todo(txt) => { root.add-todo(txt); }
         }
 
-        // 15. Media Player & Synced Lyrics (40, 690, 380x202)
-        MediaPlayerWidget {
+        // 15. Media Player & Synced Lyrics
+        w-media := MediaPlayerWidget {
             visible: root.vis-media;
             s: stage.s;
-            x: 40px * stage.s;
-            y: 690px * stage.s;
+            x: root.pos-media-x * 1px * stage.s;
+            y: root.pos-media-y * 1px * stage.s;
             media-active: root.media-active;
             media-playing: root.media-playing;
             media-title: root.media-title;
@@ -414,12 +458,12 @@ export component MainWindow inherits Window {
             }
         }
 
-        // 5. Foto Polaroid (450, 84, 470x278)
-        PolaroidsWidget {
+        // 5. Foto Polaroid
+        w-polaroid := PolaroidsWidget {
             visible: root.vis-polaroid;
             s: stage.s;
-            x: 450px * stage.s;
-            y: 84px * stage.s;
+            x: root.pos-polaroid-x * 1px * stage.s;
+            y: root.pos-polaroid-y * 1px * stage.s;
             photo1: root.polaroid-1;
             photo2: root.polaroid-2;
             photo3: root.polaroid-3;
@@ -428,12 +472,12 @@ export component MainWindow inherits Window {
             edit-caption(slot, txt) => { root.edit-polaroid-caption(slot, txt); }
         }
 
-        // 6. Jadwal Sesi & Tenggat (450, 374, 455x490)
-        ScheduleDeadlinesWidget {
+        // 6. Jadwal Sesi & Tenggat
+        w-schedule := ScheduleDeadlinesWidget {
             visible: root.vis-schedule;
             s: stage.s;
-            x: 450px * stage.s;
-            y: 374px * stage.s;
+            x: root.pos-schedule-x * 1px * stage.s;
+            y: root.pos-schedule-y * 1px * stage.s;
             day-name: root.today-day-name;
             slots: root.today-slots;
             deadlines: root.deadlines;
@@ -446,12 +490,12 @@ export component MainWindow inherits Window {
             add-deadline(title, dt) => { root.add-deadline(title, dt); }
         }
 
-        // 7. Kalender & Agenda (935, 26, 340x572)
-        CalendarAgendaWidget {
+        // 7. Kalender & Agenda
+        w-calendar := CalendarAgendaWidget {
             visible: root.vis-calendar;
             s: stage.s;
-            x: 935px * stage.s;
-            y: 26px * stage.s;
+            x: root.pos-calendar-x * 1px * stage.s;
+            y: root.pos-calendar-y * 1px * stage.s;
             month-title: root.calendar-month-title;
             cells: root.calendar-cells;
             selected-date-label: root.selected-agenda-date-label;
@@ -463,12 +507,12 @@ export component MainWindow inherits Window {
             delete-agenda(id) => { root.delete-agenda(id); }
         }
 
-        // 8. Kutipan Motivasi (935, 612, 162x252)
-        QuoteCardWidget {
+        // 8. Kutipan Motivasi
+        w-quote := QuoteCardWidget {
             visible: root.vis-quote;
             s: stage.s;
-            x: 935px * stage.s;
-            y: 612px * stage.s;
+            x: root.pos-quote-x * 1px * stage.s;
+            y: root.pos-quote-y * 1px * stage.s;
             quote-text: root.quote-text;
             quote-num: root.quote-num;
             quote-total: root.quote-total;
@@ -480,12 +524,12 @@ export component MainWindow inherits Window {
             }
         }
 
-        // 9. Alat & Ruang Terapi (1113, 612, 162x252)
-        HygieneTrackerWidget {
+        // 9. Alat & Ruang Terapi
+        w-care := HygieneTrackerWidget {
             visible: root.vis-care;
             s: stage.s;
-            x: 1113px * stage.s;
-            y: 612px * stage.s;
+            x: root.pos-care-x * 1px * stage.s;
+            y: root.pos-care-y * 1px * stage.s;
             summary-text: root.care-summary-text;
             summary-urgency: root.care-summary-urgency;
             items: root.care-items;
@@ -495,12 +539,12 @@ export component MainWindow inherits Window {
             }
         }
 
-        // 10. Timer Sesi / Fokus FM (1300, 26, 270x330)
-        FocusTimerWidget {
+        // 10. Timer Sesi / Fokus FM
+        w-timer := FocusTimerWidget {
             visible: root.vis-timer;
             s: stage.s;
-            x: 1300px * stage.s;
-            y: 26px * stage.s;
+            x: root.pos-timer-x * 1px * stage.s;
+            y: root.pos-timer-y * 1px * stage.s;
             timer-display: root.timer-display;
             mode-label: root.timer-mode-label;
             active-preset: root.timer-active-preset;
@@ -513,12 +557,12 @@ export component MainWindow inherits Window {
             skip-phase => { root.timer-skip(); }
         }
 
-        // 11. Jurnal Observasi (1308, 370, 254x140)
-        JournalCoverWidget {
+        // 11. Jurnal Observasi
+        w-journal := JournalCoverWidget {
             visible: root.vis-journal;
             s: stage.s;
-            x: 1308px * stage.s;
-            y: 370px * stage.s;
+            x: root.pos-journal-x * 1px * stage.s;
+            y: root.pos-journal-y * 1px * stage.s;
             date-short: root.journal-cover-date;
             mood-index: root.journal-cover-mood;
             mood-label: root.journal-cover-mood-label;
@@ -528,23 +572,23 @@ export component MainWindow inherits Window {
             }
         }
 
-        // 12. Jendela Langit (1300, 524, 270x340)
-        SkyWindowWidget {
+        // 12. Jendela Langit
+        w-sky := SkyWindowWidget {
             visible: root.vis-sky;
             s: stage.s;
-            x: 1300px * stage.s;
-            y: 524px * stage.s;
+            x: root.pos-sky-x * 1px * stage.s;
+            y: root.pos-sky-y * 1px * stage.s;
             sky-phase: root.sky-phase;
             sky-progress: root.sky-progress;
             caption: root.sky-caption;
         }
 
-        // 4. Sticky Notes Add Button (40, 908) + Draggable Notes Overlay
-        AddStickyButton {
+        // 4. Sticky Notes Add Button + Draggable Notes Overlay
+        w-sticky-btn := AddStickyButton {
             visible: root.vis-sticky;
             s: stage.s;
-            x: 40px * stage.s;
-            y: 908px * stage.s;
+            x: root.pos-sticky-btn-x * 1px * stage.s;
+            y: root.pos-sticky-btn-y * 1px * stage.s;
             clicked => { root.add-sticky-note(); }
         }
 
@@ -562,15 +606,15 @@ export component MainWindow inherits Window {
             }
         }
 
-        // 14. Star Champs Cartoon Liquid-Glass Dock (Bottom Center)
-        CartoonDock {
+        // 14. Star Champs Cartoon Liquid-Glass Dock (Bottom Center + Custom Offset)
+        w-dock := CartoonDock {
             visible: root.show-dock;
             s: stage.s;
             dock-size: root.dock-size;
             shortcuts: root.dock-shortcuts;
             media-playing: root.media-playing;
-            x: (parent.width - self.width) / 2;
-            y: 954px * stage.s - self.height;
+            x: (parent.width - self.width) / 2 + root.pos-dock-x * 1px * stage.s;
+            y: 954px * stage.s - self.height + root.pos-dock-y * 1px * stage.s;
             open-journal => {
                 root.open-journal-modal();
                 key-scope.focus();
@@ -585,6 +629,7 @@ export component MainWindow inherits Window {
                 key-scope.focus();
             }
             open-settings => {
+                root.layout-edit-mode = false;
                 root.settings-modal-open = true;
                 root.open-settings();
                 key-scope.focus();
@@ -598,6 +643,213 @@ export component MainWindow inherits Window {
             delete-shortcut(id) => { root.delete-dock-shortcut(id); }
         }
 
+        // === Live Drag-to-Move Overlay Layer (ONLY active when layout-edit-mode == true) ===
+        if root.layout-edit-mode : Rectangle {
+            width: parent.width;
+            height: parent.height;
+            background: transparent;
+
+            DragOverlay {
+                s: stage.s;
+                active: root.vis-top-bar;
+                widget-key: "top_bar";
+                widget-label: "Bilah Atas";
+                x: w-top-bar.x;
+                y: w-top-bar.y;
+                width: w-top-bar.width;
+                height: w-top-bar.height;
+                pos-x <=> root.pos-top-bar-x;
+                pos-y <=> root.pos-top-bar-y;
+                commit-move(k, nx, ny) => { root.move-widget(k, nx, ny); }
+            }
+
+            DragOverlay {
+                s: stage.s;
+                active: root.vis-shelf;
+                widget-key: "shelf";
+                widget-label: "Rak Pajangan";
+                x: w-shelf.x;
+                y: w-shelf.y;
+                width: w-shelf.width;
+                height: w-shelf.height;
+                pos-x <=> root.pos-shelf-x;
+                pos-y <=> root.pos-shelf-y;
+                commit-move(k, nx, ny) => { root.move-widget(k, nx, ny); }
+            }
+
+            DragOverlay {
+                s: stage.s;
+                active: root.vis-todo;
+                widget-key: "todo";
+                widget-label: "To-Do";
+                x: w-todo.x;
+                y: w-todo.y;
+                width: w-todo.width;
+                height: w-todo.height;
+                pos-x <=> root.pos-todo-x;
+                pos-y <=> root.pos-todo-y;
+                commit-move(k, nx, ny) => { root.move-widget(k, nx, ny); }
+            }
+
+            DragOverlay {
+                s: stage.s;
+                active: root.vis-media;
+                widget-key: "media";
+                widget-label: "Media & Lirik";
+                x: w-media.x;
+                y: w-media.y;
+                width: w-media.width;
+                height: w-media.height;
+                pos-x <=> root.pos-media-x;
+                pos-y <=> root.pos-media-y;
+                commit-move(k, nx, ny) => { root.move-widget(k, nx, ny); }
+            }
+
+            DragOverlay {
+                s: stage.s;
+                active: root.vis-polaroid;
+                widget-key: "polaroid";
+                widget-label: "Polaroid";
+                x: w-polaroid.x;
+                y: w-polaroid.y;
+                width: w-polaroid.width;
+                height: w-polaroid.height;
+                pos-x <=> root.pos-polaroid-x;
+                pos-y <=> root.pos-polaroid-y;
+                commit-move(k, nx, ny) => { root.move-widget(k, nx, ny); }
+            }
+
+            DragOverlay {
+                s: stage.s;
+                active: root.vis-schedule;
+                widget-key: "schedule";
+                widget-label: "Jadwal";
+                x: w-schedule.x;
+                y: w-schedule.y;
+                width: w-schedule.width;
+                height: w-schedule.height;
+                pos-x <=> root.pos-schedule-x;
+                pos-y <=> root.pos-schedule-y;
+                commit-move(k, nx, ny) => { root.move-widget(k, nx, ny); }
+            }
+
+            DragOverlay {
+                s: stage.s;
+                active: root.vis-calendar;
+                widget-key: "calendar";
+                widget-label: "Kalender";
+                x: w-calendar.x;
+                y: w-calendar.y;
+                width: w-calendar.width;
+                height: w-calendar.height;
+                pos-x <=> root.pos-calendar-x;
+                pos-y <=> root.pos-calendar-y;
+                commit-move(k, nx, ny) => { root.move-widget(k, nx, ny); }
+            }
+
+            DragOverlay {
+                s: stage.s;
+                active: root.vis-quote;
+                widget-key: "quote";
+                widget-label: "Kutipan";
+                x: w-quote.x;
+                y: w-quote.y;
+                width: w-quote.width;
+                height: w-quote.height;
+                pos-x <=> root.pos-quote-x;
+                pos-y <=> root.pos-quote-y;
+                commit-move(k, nx, ny) => { root.move-widget(k, nx, ny); }
+            }
+
+            DragOverlay {
+                s: stage.s;
+                active: root.vis-care;
+                widget-key: "care";
+                widget-label: "Alat";
+                x: w-care.x;
+                y: w-care.y;
+                width: w-care.width;
+                height: w-care.height;
+                pos-x <=> root.pos-care-x;
+                pos-y <=> root.pos-care-y;
+                commit-move(k, nx, ny) => { root.move-widget(k, nx, ny); }
+            }
+
+            DragOverlay {
+                s: stage.s;
+                active: root.vis-timer;
+                widget-key: "timer";
+                widget-label: "Fokus FM";
+                x: w-timer.x;
+                y: w-timer.y;
+                width: w-timer.width;
+                height: w-timer.height;
+                pos-x <=> root.pos-timer-x;
+                pos-y <=> root.pos-timer-y;
+                commit-move(k, nx, ny) => { root.move-widget(k, nx, ny); }
+            }
+
+            DragOverlay {
+                s: stage.s;
+                active: root.vis-journal;
+                widget-key: "journal";
+                widget-label: "Jurnal";
+                x: w-journal.x;
+                y: w-journal.y;
+                width: w-journal.width;
+                height: w-journal.height;
+                pos-x <=> root.pos-journal-x;
+                pos-y <=> root.pos-journal-y;
+                commit-move(k, nx, ny) => { root.move-widget(k, nx, ny); }
+            }
+
+            DragOverlay {
+                s: stage.s;
+                active: root.vis-sky;
+                widget-key: "sky";
+                widget-label: "Langit";
+                x: w-sky.x;
+                y: w-sky.y;
+                width: w-sky.width;
+                height: w-sky.height;
+                pos-x <=> root.pos-sky-x;
+                pos-y <=> root.pos-sky-y;
+                commit-move(k, nx, ny) => { root.move-widget(k, nx, ny); }
+            }
+
+            DragOverlay {
+                s: stage.s;
+                active: root.vis-sticky;
+                widget-key: "sticky_btn";
+                widget-label: "Sticky";
+                x: w-sticky-btn.x;
+                y: w-sticky-btn.y;
+                width: w-sticky-btn.width;
+                height: w-sticky-btn.height;
+                pos-x <=> root.pos-sticky-btn-x;
+                pos-y <=> root.pos-sticky-btn-y;
+                commit-move(k, nx, ny) => { root.move-widget(k, nx, ny); }
+            }
+
+            DragOverlay {
+                s: stage.s;
+                active: root.show-dock;
+                widget-key: "dock";
+                widget-label: "Dock";
+                x: w-dock.x;
+                y: w-dock.y + 28px * stage.s;
+                width: w-dock.width;
+                height: max(40px * stage.s, w-dock.height - 28px * stage.s);
+                min-x: -600.0;
+                max-x: 600.0;
+                min-y: -800.0;
+                max-y: 16.0;
+                pos-x <=> root.pos-dock-x;
+                pos-y <=> root.pos-dock-y;
+                commit-move(k, nx, ny) => { root.move-widget(k, nx, ny); }
+            }
+        }
+
         // 13. Toast Notifikasi (Positioned cleanly above CartoonDock)
         ToastWidget {
             s: stage.s;
@@ -605,6 +857,80 @@ export component MainWindow inherits Window {
             y: (root.show-dock ? 814px : 898px) * stage.s;
             shown: root.toast-shown;
             message: root.toast-message;
+        }
+    }
+
+    // Floating Top-Center Action Banner for Live Layout Edit Mode
+    if root.layout-edit-mode : Rectangle {
+        property <float> s: root.modal-scale;
+        x: (parent.width - self.width) / 2;
+        y: root.top-inset * 1px + 12px * s;
+        width: 720px * s;
+        height: 52px * s;
+        background: transparent;
+
+        // Solid offset shadow
+        Rectangle {
+            x: 0px;
+            y: 4px * s;
+            width: parent.width;
+            height: parent.height - 4px * s;
+            border-radius: 16px * s;
+            background: Theme.border;
+        }
+
+        Rectangle {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height - 4px * s;
+            border-radius: 16px * s;
+            background: Theme.brown;
+            border-width: max(2px, 3px * s);
+            border-color: Theme.border;
+
+            HorizontalLayout {
+                padding-left: 16px * s;
+                padding-right: 12px * s;
+                spacing: 10px * s;
+                alignment: space-between;
+
+                Text {
+                    horizontal-stretch: 1;
+                    text: "MODE ATUR POSISI — Seret widget untuk memindahkan";
+                    color: Theme.yellow;
+                    font-family: Theme.font-display;
+                    font-size: 16px * s;
+                    font-weight: 700;
+                    letter-spacing: 0.5px * s;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                TactileButton {
+                    s: s;
+                    width: 118px * s;
+                    height: 32px * s;
+                    y: (parent.height - self.height) / 2;
+                    label: "Reset Posisi";
+                    bg: Theme.blue-soft;
+                    fg: Theme.brown-dark;
+                    font-sz: 12px * s;
+                    clicked => { root.reset-all-positions(); }
+                }
+
+                TactileButton {
+                    s: s;
+                    width: 112px * s;
+                    height: 32px * s;
+                    y: (parent.height - self.height) / 2;
+                    label: "Selesai (Esc)";
+                    bg: Theme.yellow;
+                    fg: Theme.brown-dark;
+                    font-sz: 12px * s;
+                    clicked => { root.layout-edit-mode = false; }
+                }
+            }
         }
     }
 
@@ -711,18 +1037,7 @@ export component MainWindow inherits Window {
         has-custom-wallpaper: root.has-custom-wallpaper;
         wallpaper-is-gif: root.wallpaper-is-gif;
         show-pegboard-dots: root.show-pegboard-dots;
-        vis-todo: root.vis-todo;
-        vis-media: root.vis-media;
-        vis-shelf: root.vis-shelf;
-        vis-polaroid: root.vis-polaroid;
-        vis-schedule: root.vis-schedule;
-        vis-calendar: root.vis-calendar;
-        vis-quote: root.vis-quote;
-        vis-care: root.vis-care;
-        vis-timer: root.vis-timer;
-        vis-journal: root.vis-journal;
-        vis-sky: root.vis-sky;
-        vis-sticky: root.vis-sticky;
+        widget-layout-rows: root.widget-layout-rows;
         user-ui-scale: root.user-ui-scale;
         show-dock: root.show-dock;
         dock-size: root.dock-size;
@@ -737,6 +1052,14 @@ export component MainWindow inherits Window {
         toggle-pegboard-dots(v) => { root.toggle-pegboard-dots(v); }
         toggle-widget(k, v) => { root.toggle-widget(k, v); }
         show-all-widgets => { root.show-all-widgets(); }
+        enter-layout-edit-mode => {
+            root.settings-modal-open = false;
+            root.layout-edit-mode = true;
+            key-scope.focus();
+        }
+        nudge-widget-pos(k, dx, dy) => { root.nudge-widget-pos(k, dx, dy); }
+        reset-widget-pos(k) => { root.reset-widget-pos(k); }
+        reset-all-positions => { root.reset-all-positions(); }
         set-ui-scale(sc) => { root.set-ui-scale(sc); }
         toggle-show-dock(v) => { root.toggle-show-dock(v); }
         set-dock-size(sz) => { root.set-dock-size(sz); }

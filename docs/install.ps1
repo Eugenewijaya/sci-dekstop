@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-    Installer 1-Baris untuk Meja Digital v2.2 — Star Champs Indonesia (Windows 10/11 64-bit)
+    Installer 1-Baris untuk Meja Digital v2.3 — Star Champs Indonesia (Windows 10/11 64-bit)
 .DESCRIPTION
     Jalankan langsung dari PowerShell tanpa hak Administrator:
         irm https://eugenewijaya.github.io/sci-dekstop/install.ps1 | iex
@@ -20,7 +20,7 @@ try {
     # PowerShell 7+ already enforces modern TLS defaults
 }
 
-$AppTitle      = "Meja Digital v2.2 — Star Champs Indonesia"
+$AppTitle      = "Meja Digital v2.3 — Star Champs Indonesia"
 $InstallDir    = Join-Path $env:LOCALAPPDATA "MejaDigital"
 $DataDir       = Join-Path $InstallDir "data"
 $ExePath       = Join-Path $InstallDir "MejaDigital.exe"

@@ -1,6 +1,6 @@
 [package]
 name = "meja-digital"
-version = "2.2.0"
+version = "2.3.0"
 edition = "2021"
 description = "Meja Digital — Star Champs Indonesia (Special Needs Center) Permanent Desktop Pegboard Wallpaper, Cartoon Dock & Synced Lyrics"
 build = "build.rs"

@@ -222,6 +222,77 @@ impl WidgetVisibility {
     }
 }
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct WidgetPos {
+    pub x: f32,
+    pub y: f32,
+}
+
+impl Default for WidgetPos {
+    fn default() -> Self {
+        Self { x: 0.0, y: 0.0 }
+    }
+}
+
+/// Ordered widget catalog for Settings -> Susunan Jendela & Posisi
+pub const WIDGET_LAYOUT_SPECS: &[(&str, &str)] = &[
+    ("top_bar", "Bilah Atas (Tanggal & Jam)"),
+    ("shelf", "Rak Pajangan Star Champs"),
+    ("todo", "To-Do Clipboard"),
+    ("media", "Media & Lirik (Now Playing)"),
+    ("polaroid", "Foto Polaroid (3 Bingkai)"),
+    ("schedule", "Jadwal Sesi & Tenggat"),
+    ("calendar", "Kalender & Agenda"),
+    ("quote", "Kartu Kutipan Motivasi"),
+    ("care", "Alat & Ruang Terapi"),
+    ("timer", "Fokus FM (Timer Sesi)"),
+    ("journal", "Jurnal Observasi"),
+    ("sky", "Jendela Langit"),
+    ("sticky_btn", "Tombol + Sticky Note"),
+    ("dock", "Cartoon Liquid-Glass Dock"),
+];
+
+/// Default stage coordinates (1600x960 logical canvas) matching Meja Digital v2.2/v2.3 layout
+/// with clean 20px clearance above CartoonDock at the bottom of every column.
+pub fn default_widget_pos(key: &str) -> WidgetPos {
+    let (x, y) = match key {
+        "top_bar" => (40.0, 26.0),
+        "shelf" => (40.0, 88.0),
+        "todo" => (40.0, 266.0),
+        "media" => (40.0, 690.0),
+        "sticky_btn" => (40.0, 908.0),
+        "polaroid" => (450.0, 88.0),
+        "schedule" => (450.0, 374.0),
+        "calendar" => (935.0, 26.0),
+        "quote" => (935.0, 612.0),
+        "care" => (1113.0, 612.0),
+        "timer" => (1300.0, 26.0),
+        "journal" => (1308.0, 370.0),
+        "sky" => (1300.0, 524.0),
+        "dock" => (0.0, 0.0), // Offset (dx, dy) from bottom-center
+        _ => (40.0, 40.0),
+    };
+    WidgetPos { x, y }
+}
+
+pub fn clamp_widget_pos(key: &str, x: f32, y: f32) -> WidgetPos {
+    let def = default_widget_pos(key);
+    let safe_x = if x.is_finite() { x } else { def.x };
+    let safe_y = if y.is_finite() { y } else { def.y };
+    if key == "dock" {
+        WidgetPos {
+            x: safe_x.clamp(-600.0, 600.0).round(),
+            y: safe_y.clamp(-800.0, 16.0).round(),
+        }
+    } else {
+        WidgetPos {
+            x: safe_x.clamp(0.0, 1560.0).round(),
+            y: safe_y.clamp(0.0, 920.0).round(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct UserSettings {
@@ -241,6 +312,8 @@ pub struct UserSettings {
     #[serde(default = "default_true")]
     pub auto_lyrics_online: bool,
     pub widget_vis: WidgetVisibility,
+    #[serde(default)]
+    pub widget_positions: BTreeMap<String, WidgetPos>,
 }
 
 impl Default for UserSettings {
@@ -257,6 +330,7 @@ impl Default for UserSettings {
             show_dock: true,
             auto_lyrics_online: true,
             widget_vis: WidgetVisibility::default(),
+            widget_positions: BTreeMap::new(),
         }
     }
 }
@@ -267,6 +341,68 @@ impl UserSettings {
             self.ui_scale.clamp(0.8, 1.25)
         } else {
             1.0
+        }
+    }
+
+    pub fn get_widget_pos(&self, key: &str) -> WidgetPos {
+        if let Some(pos) = self.widget_positions.get(key) {
+            clamp_widget_pos(key, pos.x, pos.y)
+        } else {
+            default_widget_pos(key)
+        }
+    }
+
+    pub fn set_widget_pos(&mut self, key: &str, x: f32, y: f32) -> WidgetPos {
+        let clamped = clamp_widget_pos(key, x, y);
+        self.widget_positions.insert(key.to_string(), clamped);
+        clamped
+    }
+
+    pub fn nudge_widget_pos(&mut self, key: &str, dx: f32, dy: f32) -> WidgetPos {
+        let cur = self.get_widget_pos(key);
+        self.set_widget_pos(key, cur.x + dx, cur.y + dy)
+    }
+
+    pub fn reset_widget_pos(&mut self, key: &str) -> WidgetPos {
+        self.widget_positions.remove(key);
+        default_widget_pos(key)
+    }
+
+    pub fn reset_all_widget_positions(&mut self) {
+        self.widget_positions.clear();
+    }
+
+    pub fn is_widget_visible(&self, key: &str) -> bool {
+        match key {
+            "top_bar" => self.widget_vis.top_bar,
+            "shelf" => self.widget_vis.shelf,
+            "todo" => self.widget_vis.todo,
+            "sticky" | "sticky_btn" => self.widget_vis.sticky,
+            "polaroid" => self.widget_vis.polaroid,
+            "schedule" => self.widget_vis.schedule,
+            "calendar" => self.widget_vis.calendar,
+            "quote" => self.widget_vis.quote,
+            "care" => self.widget_vis.care,
+            "timer" => self.widget_vis.timer,
+            "journal" => self.widget_vis.journal,
+            "sky" => self.widget_vis.sky,
+            "media" => self.widget_vis.media,
+            "dock" => self.show_dock,
+            _ => true,
+        }
+    }
+
+    pub fn set_widget_visible(&mut self, key: &str, visible: bool) -> bool {
+        match key {
+            "dock" => {
+                self.show_dock = visible;
+                true
+            }
+            "sticky_btn" => {
+                self.widget_vis.sticky = visible;
+                true
+            }
+            _ => self.widget_vis.set_by_key(key, visible),
         }
     }
 }
@@ -397,6 +533,15 @@ impl AppState {
         self.settings.ui_scale = self.settings.clamped_ui_scale();
         self.settings.dock_size = self.settings.dock_size.clamp(0, 2);
         self.settings.wallpaper_preset = self.settings.wallpaper_preset.clamp(0, 4);
+
+        // Clamp any stored custom widget positions into safe stage bounds
+        let clamped_positions: BTreeMap<String, WidgetPos> = self
+            .settings
+            .widget_positions
+            .iter()
+            .map(|(k, pos)| (k.clone(), clamp_widget_pos(k, pos.x, pos.y)))
+            .collect();
+        self.settings.widget_positions = clamped_positions;
 
         if self.timer_stats.work_minutes <= 0 {
             self.timer_stats.work_minutes = 25;
@@ -832,5 +977,109 @@ mod tests {
         assert!(is_slot_active(&slot, 9 * 60 + 30));
         assert!(!is_slot_active(&slot, 10 * 60));
         assert!(!is_slot_active(&slot, 8 * 60 + 59));
+    }
+
+    #[test]
+    fn test_widget_positions_set_nudge_reset_and_clamp() {
+        let mut settings = UserSettings::default();
+        assert!(settings.widget_positions.is_empty());
+
+        // Default positions match exact v2.2/v2.3 stage coordinates
+        assert_eq!(settings.get_widget_pos("todo"), WidgetPos { x: 40.0, y: 266.0 });
+        assert_eq!(settings.get_widget_pos("polaroid"), WidgetPos { x: 450.0, y: 88.0 });
+        assert_eq!(settings.get_widget_pos("dock"), WidgetPos { x: 0.0, y: 0.0 });
+
+        // Set + clamp out-of-bounds normal widget
+        let p = settings.set_widget_pos("todo", -50.0, 2000.0);
+        assert_eq!(p, WidgetPos { x: 0.0, y: 920.0 });
+        assert_eq!(settings.get_widget_pos("todo"), WidgetPos { x: 0.0, y: 920.0 });
+
+        // Set + clamp dock offset
+        let dp = settings.set_widget_pos("dock", 999.0, -999.0);
+        assert_eq!(dp, WidgetPos { x: 600.0, y: -800.0 });
+        let dp_nan = settings.set_widget_pos("dock", f32::NAN, f32::INFINITY);
+        assert_eq!(dp_nan, WidgetPos { x: 0.0, y: 0.0 });
+
+        // Nudge +/-16px
+        let nudged = settings.nudge_widget_pos("polaroid", 16.0, -16.0);
+        assert_eq!(nudged, WidgetPos { x: 466.0, y: 72.0 });
+        let nudged2 = settings.nudge_widget_pos("polaroid", -32.0, 16.0);
+        assert_eq!(nudged2, WidgetPos { x: 434.0, y: 88.0 });
+
+        // Reset single widget restores default and removes override
+        let restored = settings.reset_widget_pos("polaroid");
+        assert_eq!(restored, default_widget_pos("polaroid"));
+        assert!(!settings.widget_positions.contains_key("polaroid"));
+        assert!(settings.widget_positions.contains_key("todo"));
+
+        // Reset all positions clears all overrides
+        settings.reset_all_widget_positions();
+        assert!(settings.widget_positions.is_empty());
+        assert_eq!(settings.get_widget_pos("todo"), default_widget_pos("todo"));
+    }
+
+    #[test]
+    fn test_widget_positions_json_roundtrip_and_v22_upgrade() {
+        // Legacy v2.2 JSON without widget_positions upgrades seamlessly
+        let v22_json = r#"{
+            "version": "mejaDigital.v2",
+            "next_id": 9,
+            "todos": [{"id": 9, "text": "Laporan terapi", "done": false}],
+            "settings": {
+                "center_name": "STAR CHAMPS BANDUNG",
+                "auto_lyrics_online": false
+            }
+        }"#;
+        let mut state: AppState = serde_json::from_str(v22_json).expect("v2.2 json must load");
+        state.normalize();
+        assert_eq!(state.todos.len(), 1);
+        assert_eq!(state.todos[0].text, "Laporan terapi");
+        assert!(!state.settings.auto_lyrics_online);
+        assert!(state.settings.widget_positions.is_empty());
+        assert_eq!(state.settings.get_widget_pos("media"), WidgetPos { x: 40.0, y: 690.0 });
+
+        // Customize widget positions and verify serde JSON roundtrip
+        state.settings.set_widget_pos("polaroid", 520.0, 112.0);
+        state.settings.set_widget_pos("dock", -120.0, -32.0);
+        let serialized = serde_json::to_string_pretty(&state).expect("must serialize");
+        let mut roundtripped: AppState =
+            serde_json::from_str(&serialized).expect("must deserialize");
+        roundtripped.normalize();
+
+        assert_eq!(roundtripped.todos, state.todos);
+        assert_eq!(
+            roundtripped.settings.get_widget_pos("polaroid"),
+            WidgetPos { x: 520.0, y: 112.0 }
+        );
+        assert_eq!(
+            roundtripped.settings.get_widget_pos("dock"),
+            WidgetPos { x: -120.0, y: -32.0 }
+        );
+        assert_eq!(
+            roundtripped.settings.get_widget_pos("schedule"),
+            default_widget_pos("schedule")
+        );
+    }
+
+    #[test]
+    fn test_widget_visibility_unified_keys() {
+        let mut settings = UserSettings::default();
+        assert!(settings.is_widget_visible("dock"));
+        assert!(settings.is_widget_visible("sticky_btn"));
+        assert!(settings.is_widget_visible("top_bar"));
+
+        assert!(settings.set_widget_visible("dock", false));
+        assert!(!settings.show_dock);
+        assert!(!settings.is_widget_visible("dock"));
+
+        assert!(settings.set_widget_visible("sticky_btn", false));
+        assert!(!settings.widget_vis.sticky);
+        assert!(!settings.is_widget_visible("sticky_btn"));
+
+        assert!(settings.set_widget_visible("top_bar", false));
+        assert!(!settings.widget_vis.top_bar);
+        assert!(!settings.is_widget_visible("top_bar"));
+
+        assert!(!settings.set_widget_visible("unknown_widget", false));
     }
 }
